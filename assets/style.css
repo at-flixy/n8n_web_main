@@ -1,0 +1,1156 @@
+/* === Font === */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+/* === Theme tokens === */
+:root {
+	--bg: #0f2917;
+	--text: #e8eee7;
+	--muted: #9eb19e;
+	--card: rgba(31, 53, 40, 0.78);
+	--border: rgba(255, 255, 255, 0.12);
+	--input: rgba(25, 45, 33, 0.8);
+	--accent: #88c057;
+	--accent-700: #6d9a46;
+	--shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+	--bg-accent: radial-gradient(
+			1200px 600px at 10% -10%,
+			rgba(108, 159, 91, 0.15),
+			transparent
+		),
+		radial-gradient(
+			900px 500px at 110% 10%,
+			rgba(172, 200, 151, 0.14),
+			transparent
+		);
+}
+
+/* === Reset / base === */
+* {
+	box-sizing: border-box;
+}
+html,
+body {
+	height: 100%;
+}
+body {
+	margin: 0;
+	padding: 32px 20px 48px;
+	font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial,
+		sans-serif;
+	background: var(--bg);
+	color: var(--text);
+	background-image: var(--bg-accent);
+	line-height: 1.45;
+}
+
+/* === Top nav === */
+header > nav {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	padding: 12px 20px;
+	margin: -24px -20px 24px;
+	position: sticky;
+	top: 0;
+	z-index: 40;
+	background: color-mix(in oklab, var(--bg) 92%, black 8%);
+	border-bottom: 1px solid var(--border);
+	backdrop-filter: saturate(160%) blur(6px);
+}
+header > nav strong {
+	font-weight: 800;
+	letter-spacing: 0.2px;
+}
+header > nav a {
+	color: var(--text);
+	text-decoration: none;
+	opacity: 0.86;
+}
+header > nav a:hover {
+	opacity: 1;
+}
+
+/* === Page width: center content ===
+   Ограничиваем ширину секций и центруем их */
+main,
+.container,
+.content,
+.page {
+	max-width: 900px;
+	margin-inline: auto;
+}
+section {
+	max-width: 900px;
+	margin: 0 auto 20px;
+}
+
+body.page--bulk main,
+body.page--bulk .card {
+	max-width: 1300px;
+}
+
+body.page--registry main,
+body.page--registry .card {
+	max-width: 1400px;
+}
+
+body.page--registry .card__body {
+	padding: 24px;
+}
+body.page--bulk .card__body {
+	padding: 24px;
+}
+
+.page--bulk .grid-2 {
+	grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+	align-items: start;
+}
+
+.page--registry .grid-2 {
+	grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
+}
+
+.toolbar {
+	display: flex;
+	gap: 12px;
+	flex-wrap: wrap;
+	align-items: center;
+	margin-top: 18px;
+}
+
+/* === Headings === */
+h1 {
+	margin: 0 0 18px;
+	font-size: clamp(22px, 4vw, 32px);
+	font-weight: 800;
+	background: linear-gradient(90deg, #ecf4e8, #a7d68f);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+}
+
+h2 {
+	margin: 0 0 18px;
+	font-size: clamp(20px, 3vw, 26px);
+	font-weight: 700;
+	color: color-mix(in oklab, var(--text) 92%, white 8%);
+}
+
+/* === Card wrapper for each section === */
+.card {
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: 16px;
+	box-shadow: var(--shadow);
+	backdrop-filter: saturate(160%) blur(8px);
+}
+.card__body {
+	padding: 18px;
+}
+.card + .card {
+	margin-top: 18px;
+}
+
+/* === Form ===
+   Single-column, короткая ширина полей, центр в контейнере */
+.form-grid {
+	display: grid;
+	gap: 16px;
+}
+label {
+	display: grid;
+	gap: 6px;
+	font: 600 12px/1 Inter;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+label > input,
+label > select,
+label > textarea {
+	font-size: 14px;
+	padding: 10px 12px;
+	border-radius: 12px;
+	border: 1px solid var(--border);
+	background: var(--input);
+	color: var(--text);
+	outline: none;
+	transition: border 0.15s, box-shadow 0.15s, background 0.15s;
+	width: 100%;
+	height: 40px;
+}
+label > textarea {
+	height: auto;
+	min-height: 96px;
+	resize: vertical;
+}
+label > input::placeholder,
+label > textarea::placeholder {
+	color: color-mix(in oklab, var(--muted) 80%, white);
+}
+
+#addTestBtn {
+	width: 150px;
+}
+#addProdBtn {
+	width: 150px;
+}
+
+#blkBtns {
+	margin-top: 20px;
+}
+
+label > input:focus,
+label > select:focus,
+label > textarea:focus {
+	border-color: color-mix(in oklab, var(--accent) 28%, var(--border));
+	box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 18%, transparent);
+	background: color-mix(in oklab, var(--input) 88%, white 12%);
+}
+
+/* Подгоняем высоту для select */
+select {
+	height: 40px;
+}
+
+/* === Actions === */
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	align-items: center;
+}
+button {
+	height: 40px;
+	padding: 0 16px;
+	border-radius: 12px;
+	border: 1px solid var(--border);
+	font-weight: 600;
+	letter-spacing: 0.03em;
+	cursor: pointer;
+	background: transparent;
+	color: var(--text);
+}
+.btn-primary {
+	background: linear-gradient(180deg, var(--accent), var(--accent-700));
+	border: none;
+	color: #fff;
+}
+button:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+/* === Output / helpers === */
+pre {
+	white-space: pre-wrap;
+	background: var(--card);
+	padding: 12px;
+	border-radius: 12px;
+	border: 1px solid var(--border);
+	max-height: 320px;
+	overflow: auto;
+}
+.msg {
+	font-size: 13px;
+	color: var(--muted);
+}
+
+/* === Make inputs look shorter visually on wide screens === */
+@media (min-width: 900px) {
+	/* доп. контейнер для single-поля: сужаем форму */
+	section .form-grid {
+		max-width: 640px;
+		margin-inline: auto;
+	}
+}
+
+/* === Accessibility niceties for glass === */
+@media (prefers-reduced-motion: reduce) {
+	* {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+@media (prefers-reduced-transparency: reduce) {
+	.card,
+	header > nav {
+		backdrop-filter: none;
+	}
+}
+
+/* === Authless overrides (на всякий случай) === */
+#auth {
+	display: none !important;
+}
+#app.hidden {
+	display: block !important;
+}
+#app[hidden] {
+	display: block !important;
+	visibility: visible !important;
+}
+[hidden] {
+	display: none;
+}
+
+/* ==== Bulk extras ==== */
+.grid-2 {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 16px;
+}
+@media (max-width: 900px) {
+	.grid-2 {
+		grid-template-columns: 1fr;
+	}
+}
+.dropzone {
+	margin-top: 8px;
+	background: var(--input);
+	border: 1px dashed var(--border);
+	padding: 12px;
+	border-radius: 12px;
+	font-size: 14px;
+}
+.dropzone.is-over {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 40%, transparent)
+		inset;
+}
+.mapping {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+.mapping label {
+	display: grid;
+	gap: 6px;
+}
+.table-wrap {
+	margin-top: 20px;
+	border: 1px solid var(--border);
+	border-radius: 18px;
+	background: color-mix(in oklab, var(--card) 92%, black 6%);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+	overflow: auto;
+}
+.table-wrap table {
+	width: 100%;
+	min-width: 100%;
+	border-collapse: collapse;
+}
+.table-wrap thead th,
+.table-wrap tbody td {
+	padding: 10px 14px;
+	text-align: left;
+	font-size: 14px;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.table-wrap thead th {
+	text-transform: uppercase;
+	font-size: 12px;
+	letter-spacing: 0.08em;
+	color: color-mix(in oklab, var(--muted) 70%, white 20%);
+	background: color-mix(in oklab, var(--bg) 92%, black 8%);
+	position: sticky;
+	top: 0;
+	z-index: 2;
+}
+.table-wrap tbody tr {
+	transition: background 0.18s ease, transform 0.18s ease;
+}
+.table-wrap tbody tr:hover td {
+	background: color-mix(in oklab, var(--card) 86%, white 8%);
+}
+.table-wrap tbody tr:last-child td {
+	border-bottom: none;
+}
+#bulkTable {
+	width: 100%;
+}
+#bulkTable tbody tr.row-warn td {
+	background: rgba(208, 83, 64, 0.22);
+}
+
+.btn-secondary {
+	background: transparent;
+	border: 1px solid var(--border);
+	color: var(--text);
+}
+.btn-secondary:hover {
+	border-color: var(--accent);
+}
+.stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	color: var(--muted);
+	margin-top: 8px;
+}
+
+/* pager */
+.pager {
+	margin-top: 10px;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	justify-content: flex-end;
+}
+.pager #pageInfo {
+	min-width: 70px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.btn-danger {
+
+	background: linear-gradient(180deg, #ee6a6a, #c84545);
+
+	border: none;
+
+	color: #fff;
+
+}
+
+
+#schemaPreview {
+
+	margin-top: 20px;
+
+	padding: 18px;
+
+	border-radius: 16px;
+
+	border: 1px solid var(--border);
+
+	background: color-mix(in oklab, var(--card) 90%, black 4%);
+
+	display: grid;
+
+	gap: 12px;
+
+}
+
+#schemaPreview h4 {
+
+	margin: 0;
+
+	font-size: 18px;
+
+	font-weight: 700;
+
+}
+
+#schemaPreview pre {
+
+	margin: 0;
+
+	max-height: 220px;
+
+}
+
+#schemaPreview h5 {
+
+	margin: 0;
+
+	font-size: 14px;
+
+	letter-spacing: 0.05em;
+
+	text-transform: uppercase;
+
+	color: var(--muted);
+
+}
+
+#schemaPreview ul {
+
+	margin: 0;
+
+	padding-inline-start: 20px;
+
+	display: grid;
+
+	gap: 4px;
+
+}
+
+
+#regLog {
+
+	margin-top: 20px;
+
+	padding: 18px;
+
+	border-radius: 16px;
+
+	border: 1px solid var(--border);
+
+	background: color-mix(in oklab, var(--card) 88%, black 6%);
+
+	max-height: 260px;
+
+	overflow: auto;
+
+	display: grid;
+
+	gap: 8px;
+
+	font-size: 13px;
+
+}
+
+#regLog .log-info {
+
+	color: var(--muted);
+
+}
+
+#regLog .log-ok {
+
+	color: #9fe29f;
+
+}
+
+#regLog .log-warn {
+
+	color: #ffd37e;
+
+}
+
+#regLog .log-error {
+
+	color: #ff9393;
+
+}
+
+
+#regTable td {
+
+	vertical-align: top;
+
+}
+
+#regTable td code {
+
+	display: inline-block;
+
+	padding: 4px 8px;
+
+	border-radius: 10px;
+
+	background: color-mix(in oklab, var(--bg) 78%, white 8%);
+
+	font-size: 12px;
+
+	font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+
+	word-break: break-all;
+
+}
+
+#regTable td:last-child {
+
+	min-width: 180px;
+
+}
+
+#regTable td .table-actions {
+
+	display: flex;
+
+	flex-wrap: wrap;
+
+	gap: 8px;
+
+}
+
+
+.badge {
+
+	display: inline-flex;
+
+	padding: 2px 10px;
+
+	border-radius: 999px;
+
+	font-size: 11px;
+
+	letter-spacing: 0.08em;
+
+	text-transform: uppercase;
+
+	background: color-mix(in oklab, var(--bg) 80%, white 8%);
+
+	color: color-mix(in oklab, var(--muted) 70%, white 10%);
+
+}
+
+
+@media (max-width: 900px) {
+
+	.page--bulk .grid-2,
+
+	.page--registry .grid-2 {
+
+		grid-template-columns: 1fr;
+
+	}
+
+	body.page--registry .card__body {
+
+		padding: 18px;
+
+	}
+
+}
+
+body.page--registry .pager {
+	justify-content: space-between;
+	margin-top: 16px;
+}
+body.page--registry .pager button {
+	min-width: 90px;
+}
+
+#schemaPreview.is-empty {
+	min-height: 140px;
+	place-items: center;
+	text-align: center;
+	color: var(--muted);
+}
+
+/* ============ NEW REGISTRY CARD DESIGN ============ */
+
+.registry-controls {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	margin-bottom: 24px;
+	flex-wrap: wrap;
+}
+
+.search-box {
+	flex: 1;
+	min-width: 280px;
+}
+
+.search-input {
+	width: 100%;
+	height: 44px;
+	padding: 0 16px;
+	font-size: 15px;
+	border-radius: 12px;
+	border: 1px solid var(--border);
+	background: var(--input);
+	color: var(--text);
+	outline: none;
+	transition: border 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.search-input:focus {
+	border-color: color-mix(in oklab, var(--accent) 28%, var(--border));
+	box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 18%, transparent);
+	background: color-mix(in oklab, var(--input) 88%, white 12%);
+}
+
+.search-input::placeholder {
+	color: var(--muted);
+	opacity: 0.7;
+}
+
+.action-buttons {
+	display: flex;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.action-buttons button {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 44px;
+	padding: 0 20px;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.action-buttons button svg {
+	flex-shrink: 0;
+}
+
+/* Schema Preview */
+.schema-preview {
+	margin: 24px 0;
+	padding: 24px;
+	border-radius: 16px;
+	border: 1px solid var(--border);
+	background: color-mix(in oklab, var(--card) 90%, black 4%);
+	transition: all 0.2s ease;
+}
+
+.schema-preview.is-empty {
+	display: grid;
+	place-items: center;
+	min-height: 140px;
+	background: color-mix(in oklab, var(--bg) 60%, var(--card) 40%);
+	border-style: dashed;
+}
+
+.schema-preview .empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	color: var(--muted);
+	margin: 0;
+	opacity: 0.7;
+}
+
+.schema-preview .empty-state svg {
+	opacity: 0.5;
+}
+
+.schema-preview h4 {
+	margin: 0 0 16px 0;
+	font-size: 20px;
+	font-weight: 700;
+	color: var(--text);
+}
+
+.schema-preview h5 {
+	margin: 16px 0 8px 0;
+	font-size: 13px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--muted);
+	font-weight: 600;
+}
+
+.schema-preview pre {
+	margin: 0;
+	max-height: 280px;
+	overflow: auto;
+	background: color-mix(in oklab, var(--bg) 80%, black 10%);
+	padding: 16px;
+	border-radius: 12px;
+	font-size: 13px;
+	line-height: 1.6;
+}
+
+.schema-preview ul {
+	margin: 0;
+	padding-left: 20px;
+	display: grid;
+	gap: 6px;
+	list-style: none;
+}
+
+.schema-preview ul li {
+	position: relative;
+	padding-left: 20px;
+}
+
+.schema-preview ul li::before {
+	content: '→';
+	position: absolute;
+	left: 0;
+	color: var(--accent);
+	font-weight: bold;
+}
+
+.schema-preview ul li code {
+	background: color-mix(in oklab, var(--bg) 75%, white 8%);
+	padding: 4px 10px;
+	border-radius: 8px;
+	font-size: 13px;
+	font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+}
+
+/* Registry Grid (Cards) */
+.registry-grid {
+	display: grid;
+	gap: 12px;
+	margin: 24px 0;
+}
+
+.registry-grid.compact {
+	gap: 8px;
+}
+
+.registry-card {
+	background: color-mix(in oklab, var(--card) 95%, white 5%);
+	border: 1px solid var(--border);
+	border-radius: 14px;
+	padding: 20px;
+	transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+	position: relative;
+	overflow: hidden;
+}
+
+.registry-card.collapsed {
+	padding: 14px 20px;
+}
+
+.registry-card.collapsed:hover {
+	background: color-mix(in oklab, var(--card) 98%, white 8%);
+}
+
+.registry-card::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 4px;
+	height: 100%;
+	background: var(--accent);
+	opacity: 0;
+	transition: opacity 0.2s ease;
+}
+
+.registry-card:hover {
+	border-color: color-mix(in oklab, var(--accent) 40%, var(--border));
+	background: color-mix(in oklab, var(--card) 98%, white 8%);
+	transform: translateY(-2px);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.registry-card:hover::before {
+	opacity: 1;
+}
+
+.registry-card.selected {
+	border-color: var(--accent);
+	background: color-mix(in oklab, var(--card) 98%, var(--accent) 8%);
+	box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 25%, transparent);
+}
+
+.registry-card.selected::before {
+	opacity: 1;
+}
+
+.registry-card-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 16px;
+	gap: 16px;
+}
+
+.registry-card.collapsed .registry-card-header {
+	margin-bottom: 0;
+}
+
+.registry-card-title {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.registry-card-title h3 {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 700;
+	color: var(--text);
+	line-height: 1.3;
+}
+
+.registry-card.collapsed .registry-card-title h3 {
+	font-size: 16px;
+}
+
+.registry-card-title .key-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 4px 10px;
+	background: color-mix(in oklab, var(--bg) 80%, white 8%);
+	border-radius: 8px;
+	font-size: 12px;
+	font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+	color: var(--muted);
+}
+
+.registry-card-toggle {
+	all: unset;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 8px;
+	cursor: pointer;
+	background: color-mix(in oklab, var(--bg) 80%, white 6%);
+	color: var(--muted);
+	transition: all 0.2s ease;
+	flex-shrink: 0;
+	margin-right: 8px;
+}
+
+.registry-card-toggle:hover {
+	background: color-mix(in oklab, var(--accent) 20%, transparent);
+	color: var(--accent);
+}
+
+.registry-card-toggle svg {
+	width: 18px;
+	height: 18px;
+	transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.registry-card.collapsed .registry-card-toggle svg {
+	transform: rotate(-90deg);
+}
+
+.registry-card-actions {
+	display: flex;
+	gap: 8px;
+	flex-shrink: 0;
+	transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.registry-card.collapsed .registry-card-actions {
+	display: none;
+}
+
+.registry-card-actions button {
+	height: 36px;
+	padding: 0 14px;
+	font-size: 13px;
+	border-radius: 10px;
+}
+
+.registry-card-body {
+	display: grid;
+	gap: 12px;
+	max-height: 1000px;
+	opacity: 1;
+	overflow: hidden;
+	transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+	            opacity 0.2s ease,
+	            margin 0.2s ease;
+}
+
+.registry-card.collapsed .registry-card-body {
+	max-height: 0;
+	opacity: 0;
+	margin: 0;
+}
+
+.target-group {
+	display: grid;
+	gap: 8px;
+}
+
+.target-label {
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--muted);
+	font-weight: 600;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.target-label svg {
+	width: 14px;
+	height: 14px;
+	opacity: 0.6;
+}
+
+.target-value {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 14px;
+	background: color-mix(in oklab, var(--bg) 82%, white 6%);
+	border-radius: 10px;
+	border: 1px solid rgba(255, 255, 255, 0.04);
+	font-size: 13px;
+	font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+	color: color-mix(in oklab, var(--text) 85%, var(--muted) 15%);
+	word-break: break-all;
+	transition: all 0.15s ease;
+}
+
+.target-value:hover {
+	background: color-mix(in oklab, var(--bg) 88%, white 10%);
+	border-color: rgba(255, 255, 255, 0.08);
+}
+
+.target-value .spreadsheet-id {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.target-value .sheet-name {
+	color: var(--accent);
+	font-weight: 600;
+	flex-shrink: 0;
+}
+
+.target-value .copy-btn {
+	all: unset;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 6px;
+	cursor: pointer;
+	background: color-mix(in oklab, var(--accent) 15%, transparent);
+	color: var(--accent);
+	transition: all 0.15s ease;
+	flex-shrink: 0;
+}
+
+.target-value .copy-btn:hover {
+	background: var(--accent);
+	color: white;
+}
+
+.target-value .copy-btn svg {
+	width: 14px;
+	height: 14px;
+}
+
+.target-value.empty {
+	opacity: 0.4;
+	font-style: italic;
+	color: var(--muted);
+}
+
+/* Activity Log */
+.activity-log {
+	margin-top: 24px;
+	padding: 20px;
+	border-radius: 14px;
+	border: 1px solid var(--border);
+	background: color-mix(in oklab, var(--bg) 85%, var(--card) 15%);
+	max-height: 280px;
+	overflow: auto;
+	display: grid;
+	gap: 8px;
+	font-size: 13px;
+}
+
+.activity-log:empty {
+	display: none;
+}
+
+.activity-log > div {
+	padding: 10px 14px;
+	border-radius: 10px;
+	border-left: 3px solid;
+	background: color-mix(in oklab, var(--bg) 90%, white 5%);
+	font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+	line-height: 1.5;
+}
+
+.activity-log .log-info {
+	border-color: #6b9bd1;
+	color: #a5c9f5;
+}
+
+.activity-log .log-ok {
+	border-color: #6aa86a;
+	color: #9fe29f;
+}
+
+.activity-log .log-warn {
+	border-color: #d9a15a;
+	color: #ffd37e;
+}
+
+.activity-log .log-error {
+	border-color: #d15c5c;
+	color: #ff9393;
+}
+
+/* Pager improvements */
+.page--registry .pager {
+	margin-top: 24px;
+	padding-top: 20px;
+	border-top: 1px solid var(--border);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.page--registry .pager button {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 110px;
+	height: 40px;
+}
+
+.page--registry .pager button svg {
+	width: 16px;
+	height: 16px;
+}
+
+.page-info {
+	display: inline-flex;
+	align-items: center;
+	padding: 8px 16px;
+	border-radius: 999px;
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.03em;
+	background: color-mix(in oklab, var(--bg) 80%, white 8%);
+	color: var(--text);
+	font-variant-numeric: tabular-nums;
+	border: 1px solid var(--border);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+	.registry-controls {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.search-box {
+		width: 100%;
+	}
+
+	.action-buttons {
+		width: 100%;
+		justify-content: stretch;
+	}
+
+	.action-buttons button {
+		flex: 1;
+	}
+
+	.registry-card-header {
+		flex-direction: column;
+	}
+
+	.registry-card-actions {
+		width: 100%;
+	}
+
+	.registry-card-actions button {
+		flex: 1;
+	}
+
+	.page--registry .pager {
+		flex-wrap: wrap;
+		gap: 12px;
+	}
+
+	.page--registry .pager button {
+		flex: 1;
+	}
+}

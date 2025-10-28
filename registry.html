@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>JB Intake - Registry</title>
+    <link rel="stylesheet" href="assets/style.css" />
+  </head>
+  <body class="page page--registry">
+    <header>
+      <nav>
+        <strong>JB Intake</strong>
+        <a href="index.html">Single</a>
+        <a href="bulk.html">Bulk</a>
+        <a href="registry.html">Registry</a>
+      </nav>
+    </header>
+
+    <main class="container">
+      <div id="app">
+        <section class="card">
+          <div class="card__body">
+            <h2>Registry Management</h2>
+
+            <div class="registry-controls">
+              <div class="search-box">
+                <input
+                  id="regSearch"
+                  type="text"
+                  placeholder="Search by category or key..."
+                  class="search-input" />
+              </div>
+
+              <div class="action-buttons">
+                <button id="btnToggleAll" class="btn-secondary" title="Collapse/Expand all cards">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="9" y1="9" x2="15" y2="9"></line>
+                    <line x1="9" y1="15" x2="15" y2="15"></line>
+                  </svg>
+                  <span id="toggleAllText">Collapse All</span>
+                </button>
+                <button id="btnValidate" class="btn-secondary">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 11l3 3L22 4"></path>
+                    <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path>
+                  </svg>
+                  Validate
+                </button>
+                <button id="btnProvision" class="btn-primary">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12h14"></path>
+                  </svg>
+                  Provision
+                </button>
+                <button id="btnProvisionAll" class="btn-danger">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 3a2.828 2.828 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                  </svg>
+                  Provision All
+                </button>
+              </div>
+            </div>
+
+            <div id="schemaPreview" class="schema-preview is-empty">
+              <p class="empty-state">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
+                  <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"></path>
+                </svg>
+                Select a category to preview schema and targets
+              </p>
+            </div>
+
+            <div id="registryGrid" class="registry-grid">
+              <!-- Cards will be rendered here -->
+            </div>
+
+            <div class="pager">
+              <button id="regPrev" class="btn-secondary" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M15 18l-6-6 6-6"></path>
+                </svg>
+                Previous
+              </button>
+              <span id="regPageInfo" class="page-info">0 / 0</span>
+              <button id="regNext" class="btn-secondary" disabled>
+                Next
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 18l6-6-6-6"></path>
+                </svg>
+              </button>
+            </div>
+
+            <div id="regLog" class="activity-log"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      window.__REGISTRY_PROXY_BASE__ = 'http://localhost:5500';
+      window.__REGISTRY_PROXY_KEY__ = 'e5362baf-c777-4d57-a609-6eaf1f9e87f6';
+    </script>
+
+    <script src="assets/js/api-gis.js" defer></script>
+    <script src="assets/js/config.js" defer></script>
+    <script src="assets/js/registry.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,1 @@
+// Legacy shim kept for compatibility; logic moved to app.js\n

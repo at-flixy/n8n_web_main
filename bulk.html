@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>JB Intake - Bulk</title>
+    <link rel="stylesheet" href="assets/style.css" />
+  </head>
+  <body class="page page--bulk">
+    <header>
+      <nav>
+        <strong>JB Intake</strong>
+        <a href="index.html">Single</a>
+        <a href="bulk.html">Bulk</a>
+        <a href="registry.html">Registry</a>
+      </nav>
+    </header>
+
+    <main class="container">
+      <div id="app">
+        <section class="card">
+          <div class="card__body">
+            <h1>Bulk Model Intake</h1>
+
+            <p class="msg">
+              Paste rows or drop a spreadsheet. Required columns:
+              <span class="badge msg">Manufacturer, Model, Year, Category</span>
+            </p>
+
+            <div class="grid-2">
+              <div>
+                <label>Paste CSV-style rows
+                  <textarea id="bulkTextarea" rows="10"
+                    placeholder="John Deere,8R 370,2021,Tractors&#10;Case IH,Optum 300,2020,Tractors"></textarea>
+                </label>
+
+                <div class="dropzone" id="dropzone">
+                  Drop a .csv or .xlsx file here or use the picker:
+                  <input type="file" id="bulkFile" accept=".csv,.xlsx" />
+                </div>
+
+                <div id="blkBtns" class="actions toolbar">
+                  <button id="parseBtn" class="btn-primary">Parse Input</button>
+                  <button id="clearBtn" class="btn-secondary">Clear</button>
+                  <button id="copyBtn" class="btn-secondary">Copy Clean CSV</button>
+                </div>
+
+                <p id="bulkMsg" class="msg"></p>
+              </div>
+
+              <div>
+                <h3>Column Mapping</h3>
+                <div class="mapping">
+                  <label>Manufacturer<select id="mapManufacturer"></select></label>
+                  <label>Model<select id="mapModel"></select></label>
+                  <label>Year<select id="mapYear"></select></label>
+                  <label>Category<select id="mapCategory"></select></label>
+                </div>
+
+                <div class="actions">
+                  <button id="addTestBtn" class="btn-primary">Add (TEST)</button>
+                  <button id="addProdBtn" class="btn-secondary">Add Prod</button>
+                </div>
+
+                <div class="stats stats-card">
+                  <span>Total rows: <b id="cntTotal">0</b></span>
+                  <span>Ready to send: <b id="cntReady">0</b></span>
+                  <span>Duplicates skipped: <b id="cntDup">0</b></span>
+                  <span>Errors: <b id="cntErr">0</b></span>
+                  <span>Missing categories: <b id="cntMissingCat">0</b></span>
+                </div>
+              </div>
+            </div>
+
+            <div id="bulkPreviewBox" class="table-wrap">
+              <table id="bulkTable">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Manufacturer</th>
+                    <th>Model</th>
+                    <th>Year</th>
+                    <th>Category</th>
+                    <th>Key</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <div id="pager" class="pager">
+                <button id="prevPage" class="btn-secondary">Prev</button>
+                <span id="pageInfo" class="badge"></span>
+                <button id="nextPage" class="btn-secondary">Next</button>
+              </div>
+            </div>
+
+            <pre id="debug" class="debug"></pre>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      window.__REGISTRY_PROXY_BASE__ = 'http://localhost:5500';
+      window.__REGISTRY_PROXY_KEY__ = 'e5362baf-c777-4d57-a609-6eaf1f9e87f6';
+    </script>
+
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="assets/js/api-gis.js" defer></script>
+    <script src="assets/js/config.js" defer></script>
+    <script src="assets/js/bulk.js" defer></script>
+  </body>
+</html>

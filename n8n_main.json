@@ -1,0 +1,2154 @@
+{
+	"nodes": [
+		{
+			"parameters": {
+				"url": "=https://sheets.googleapis.com/v4/spreadsheets/{{$json.body.spreadsheet_id}}/values/{{encodeURIComponent($json.body.sheet_name + '!A:Z')}}",
+				"authentication": "predefinedCredentialType",
+				"nodeCredentialType": "googleSheetsOAuth2Api",
+				"options": {
+					"response": {
+						"response": {
+							"responseFormat": "json"
+						}
+					}
+				}
+			},
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4,
+			"position": [-1008, 6464],
+			"id": "ec532ab8-6a2d-42e4-9f88-d4265b6282d2",
+			"name": "GS Intake (values.get)",
+			"retryOnFail": true,
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"jsCode": "// Build items from values, filtering Status=Pending\nconst values = Array.isArray($json.values) ? $json.values : [];\nif (!values.length) return [];\nconst header = values[0].map(h => String(h||'').trim());\nconst H = Object.fromEntries(header.map((h,i)=>[h,i]));\nconst get = (row, name) => (H[name]!=null ? row[H[name]] : '');\nconst makeKey = (a,b,c,d)=>[a,b,c,d].map(s=>String(s||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'_')).filter(Boolean).join('_').replace(/^_+|_+$/g,'');\nconst out=[];\nfor (let i=1;i<values.length;i++){\n  const row=values[i]||[];\n  if (String(get(row,'Status')||'').trim()!=='Pending') continue;\n  const Manufacturer=String(get(row,'Manufacturer')||'').trim();\n  const Model=String(get(row,'Model')||'').trim();\n  const Year=String(get(row,'Year')||'').trim();\n  const Category=String(get(row,'Category')||'').trim();\n  const KeyCell=String(get(row,'Key')||'').trim();\n  const Key = KeyCell || makeKey(Manufacturer,Model,Year,Category);\n  out.push({json:{Manufacturer,Model,Year,Category,Key,row_number:i+1,spreadsheet_id:$json.spreadsheet_id,sheet_name:$json.sheet_name}});\n}\nreturn out;"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [-800, 6464],
+			"id": "f28ee1fd-4674-4e4e-ae8c-4acb876da0bc",
+			"name": "Code: Intake → Pending items"
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "loose",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "c1",
+							"leftValue": "={{$json.parse_error}}",
+							"rightValue": "=",
+							"operator": {
+								"type": "string",
+								"operation": "empty",
+								"singleValue": true
+							}
+						},
+						{
+							"id": "c2",
+							"leftValue": "={{$json.confidence}}",
+							"rightValue": "={{$json.confidence_threshold}}",
+							"operator": {
+								"type": "number",
+								"operation": "gte"
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"looseTypeValidation": true,
+				"options": {}
+			},
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [2288, 7008],
+			"id": "304548da-0822-4461-b6a2-4028914b62d5",
+			"name": "IF (good vs review)1"
+		},
+		{
+			"parameters": {
+				"method": "POST",
+				"url": "https://api.openai.com/v1/responses",
+				"authentication": "genericCredentialType",
+				"genericAuthType": "httpHeaderAuth",
+				"sendBody": true,
+				"contentType": "raw",
+				"rawContentType": "application/json",
+				"body": "={{ JSON.stringify($json.responses_body) }}",
+				"options": {}
+			},
+			"id": "da810170-0180-4202-be22-269edad55482",
+			"name": "HTTP Request (OpenAI Response)3",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [1024, 7088],
+			"retryOnFail": false,
+			"maxTries": 2,
+			"waitBetweenTries": 5000,
+			"credentials": {
+				"httpHeaderAuth": {
+					"id": "j6BrwQA23NVa5fd0",
+					"name": "openai-header au"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"jsCode": "// Протащить row_number для каждого входного item\nreturn $input.all().map((it) => {\n  const rn =\n    it.json.row_number ??\n    it.json.__rowNumber ??\n    it.json.rowNumber ??\n    it.json.rowIndex ??\n    it.json.row ??\n    null;\n  return { json: { ...it.json, row_number: rn } };\n});\n"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [80, 6912],
+			"id": "7d12d5e4-e47a-4a48-be06-2527133eb0f0",
+			"name": "Carry row_number1"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Run Once for Each Item (обязательно)\n\n// Текущий intake-айтем\nconst j = $json;\n\n// Строка из Registry (узел Google Sheets: Get Category -> Return only First Matching Row = ON)\nconst regItem = $items('Get Category1', 0, $runIndex)?.[0]?.json;\nif (!regItem) {\n  throw new Error('Registry row not found for category: ' + j.Category);\n}\n\n// --- helpers ---\nfunction rowNo(x){ return x.row_number ?? x._rowNumber ?? x.row ?? null; }\nfunction fill(t){\n  return String(t || '')\n    .replace(/{{\\s*Manufacturer\\s*}}/g, String(j.Manufacturer || '').trim())\n    .replace(/{{\\s*Model\\s*}}/g,        String(j.Model || '').trim())\n    .replace(/{{\\s*Year\\s*}}/g,         String(j.Year || '').trim())\n    .replace(/{{\\s*Category\\s*}}/g,     String(j.Category || '').trim());\n}\nfunction safeParse(str, fallback){\n  try { return JSON.parse(str); } catch { return fallback; }\n}\n\n// --- key ---\nconst key = (j.Key && String(j.Key).trim())\n  ? String(j.Key).trim()\n  : [j.Manufacturer, j.Model, j.Year, j.Category]\n      .map(s => String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_'))\n      .filter(Boolean).join('_').replace(/^_+|_+$/g, '');\n\n// --- registry fields ---\nconst system_prompt = String(regItem.system_prompt || '').trim();\nconst user_prompt   = String(regItem.user_prompt   || '').trim();\nconst search_queries = Array.isArray(regItem.search_queries)\n  ? regItem.search_queries\n  : safeParse(regItem.search_queries || '[]', []);\nconst schema = typeof regItem.json_schema === 'string'\n  ? safeParse(regItem.json_schema, {})\n  : (regItem.json_schema || {});\nconst confidence_threshold = Number(regItem.confidence_threshold || 80);\n\n// safety: ensure schema has базовые ключи\nschema.type = 'object';\nschema.additionalProperties = schema.additionalProperties ?? false;\nschema.properties = schema.properties || {};\nschema.required = Array.isArray(schema.required) ? schema.required : [];\nfor (const base of ['manufacturer','model','year','category','sources']) {\n  if (!schema.required.includes(base)) schema.required.push(base);\n}\n\n// --- user message (с подсказками поиска) ---\nconst userFilled = fill(user_prompt);\nconst userWithHints = search_queries.length\n  ? `${userFilled}\\n\\nSearch hints:\\n- ${search_queries.join('\\n- ')}`\n  : userFilled;\n\n// --- тело запроса к OpenAI (Responses API + Structured Outputs + web_search) ---\nconst tools = search_queries.length ? [{ type: \"web_search\" }] : [];\nconst tool_choice = tools.length ? \"auto\" : \"none\";\nconst responses_body = {\n  model: \"gpt-4o-mini\",\n  ...(tools.length ? { tools, tool_choice } : { tool_choice }),\n  input: [\n    { role: \"system\", content: system_prompt },\n    { role: \"user\",   content: userWithHints }\n  ],\n  text: {\n    max_output_tokens: 900,            // ограничение длины вывода\n    format: {\n      type: \"json_schema\",\n      name: `${String(j.Category || 'Spec').toLowerCase()}_spec`,\n      strict: true,\n      schema\n    }\n  }\n};\n\n// --- итог для следующего узла ---\nreturn {\n  json: {\n    ...j,\n    Key: key,\n    __rowNumber: rowNo(j),\n    responses_body,\n    confidence_threshold\n  }\n};\n"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [1024, 6912],
+			"id": "dd02050b-cc6e-4538-a959-271adef26c09",
+			"name": "Code (Build Prompt + Key)1"
+		},
+		{
+			"parameters": {
+				"mode": "combine",
+				"fieldsToMatchString": "Key",
+				"joinMode": "enrichInput1",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.merge",
+			"typeVersion": 3.2,
+			"position": [1664, 7008],
+			"id": "b33bea6c-de58-4728-8627-83f6ec6bc0b4",
+			"name": "Merge1"
+		},
+		{
+			"parameters": {
+				"mode": "runOnceForEachItem",
+				"jsCode": "// 1) Достаём текст из Responses API\nconst r = $json;\nlet text = \"\";\nlet annotations = [];\ntry {\n  const out = Array.isArray(r.output) ? r.output : [];\n  const msg = out.find(o => o && o.type === \"message\" && o.role === \"assistant\");\n  if (msg && Array.isArray(msg.content)) {\n    const part = msg.content.find(c => c && (c.type === \"output_text\" || c.type === \"text\") && typeof c.text === \"string\");\n    if (part) { text = part.text || \"\"; annotations = Array.isArray(part.annotations) ? part.annotations : []; }\n  }\n  if (!text && typeof r.output_text === \"string\") text = r.output_text;\n} catch { /* noop */ }\n\n// 2) Парсим JSON\nlet spec = {};\nlet parse_error = null;\ntry { spec = text ? JSON.parse(text) : {}; } catch(e){ parse_error = String(e && e.message ? e.message : e); }\n\n// 3) Источники: аннотации + spec.sources\nlet sources = [];\ntry {\n  const annUrls = (annotations || []).filter(a => a && a.url).map(a => String(a.url));\n  const specUrls = Array.isArray(spec.sources) ? spec.sources.map(String) : [];\n  sources = Array.from(new Set([...annUrls, ...specUrls]));\n} catch {}\n\n// 4) Нормализация чисел\nfunction toNumber(v) {\n  if (v == null || v === \"\") return null;\n  if (typeof v === \"number\") return v;\n  const n = parseFloat(String(v).replace(/[^0-9.,-]/g, \"\").replace(\",\", \".\"));\n  return Number.isFinite(n) ? n : null;\n}\nfor (const k of Object.keys(spec)) {\n  if (/(?:_mm|_kg|_l(?:_s|_min)?|_hp|_km[_]?h|_m2|_kn|_count|_rpm|_a)$/.test(k)) {\n    spec[k] = toNumber(spec[k]);\n  }\n}\nif (\"year\" in spec) { const y = toNumber(spec.year); spec.year = Number.isFinite(y) ? Math.trunc(y) : spec.year; }\nspec.sources = sources;\n\n// 5) Берём схему/порог от любого из билдров (что был активен)\nconst fromRB = $items('Code (Build Responses Body)4', 0, $runIndex)?.[0]?.json || {};\nconst fromPK = $items('Code (Build Prompt + Key)1',   0, $runIndex)?.[0]?.json || {};\nconst src = fromRB.responses_body ? fromRB : fromPK;\n\nconst schema = src?.responses_body?.text?.format?.schema || {};\nconst confidence_threshold = src?.confidence_threshold ?? 80;\n\n// 6) Подсчёт confidence по schema.required (кроме базовых)\nconst required = Array.isArray(schema.required) ? schema.required.slice() : [];\nconst base = new Set(['manufacturer','model','year','category','sources']);\nconst requiredEval = required.filter(k => !base.has(k));\nconst filled = requiredEval.filter(k => spec && spec[k] !== null && spec[k] !== \"\").length;\nconst denom = Math.max(1, requiredEval.length);\nconst confidence = Math.round((filled / denom) * 100);\n\n// 7) Проверка model_mismatch ДО возврата\nconst norm = s => String(s||'').trim().toLowerCase().replace(/\\s+/g,' ');\nconst inM  = norm($items('Code (Build Prompt + Key)1', 0, $runIndex)?.[0]?.json?.Manufacturer);\nconst inMo = norm($items('Code (Build Prompt + Key)1', 0, $runIndex)?.[0]?.json?.Model);\nconst inY  = Number($items('Code (Build Prompt + Key)1', 0, $runIndex)?.[0]?.json?.Year);\n\nif ((spec.manufacturer && norm(spec.manufacturer) !== inM) ||\n    (spec.model && norm(spec.model) !== inMo) ||\n    (Number.isFinite(inY) && Number(spec.year) !== inY)) {\n  parse_error = (parse_error ? parse_error + '; ' : '') + 'model_mismatch';\n}\n\n// 8) Собираем результат\nconst key        = r.Key ?? $items('Code (Build Prompt + Key)1', 0, $runIndex)?.[0]?.json?.Key ?? null;\nconst row_number = r.row_number ?? $items('Carry row_number1', 0, $runIndex)?.[0]?.json?.row_number ?? null;\nconst created_at = r.created_at ?? $items('Carry row_number1', 0, $runIndex)?.[0]?.json?.created_at ?? null;\n\nreturn { json: {\n  Manufacturer: r.Manufacturer, Model: r.Model, Year: r.Year, Category: r.Category,\n  Key: key, row_number, created_at,\n  spec, sources, parse_error, confidence, confidence_threshold,\n  raw_response: text\n}};\n"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [1888, 7008],
+			"id": "2ca99d51-8e08-4658-9405-a59af78c9d32",
+			"name": "Code (Parse + Validate)1"
+		},
+		{
+			"parameters": {
+				"mode": "runOnceForEachItem",
+				"jsCode": "// Code node после \"HTTP Request (OpenAI Response)\"\n// Mode: Run Once for Each Item\n\n// Берём связанный item из левой ветки ТЕКУЩЕЙ итерации цикла\nconst leftFromKeyNode   = $items('Code (Build Prompt + Key)1', 0, $runIndex)?.[0]?.json || {};\nconst leftFromCarryNode = $items('Carry row_number1',        0, $runIndex)?.[0]?.json || {};\n\n// Забираем нужные поля\nconst key        = leftFromKeyNode.Key ?? null;\nconst row_number = leftFromCarryNode.row_number ?? null;\nconst created_at = leftFromCarryNode.created_at ?? null;\n\n// Возвращаем ответ OpenAI + служебные поля для Merge/записи\nreturn {\n  json: {\n    ...$json,        // то, что вернул HTTP/OpenAI\n    Key: key,        // добавляем ключ для Merge и апдейта\n    row_number,\n    created_at\n  }\n};\n"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [1312, 7088],
+			"id": "4f582bf7-6d64-4ca8-bdcc-262c79a429ce",
+			"name": "Code2"
+		},
+		{
+			"parameters": {
+				"amount": 10
+			},
+			"type": "n8n-nodes-base.wait",
+			"typeVersion": 1.1,
+			"position": [2096, 7008],
+			"id": "0ca9c0f7-89b4-45cc-bb58-fad2d2f142fb",
+			"name": "Wait2",
+			"webhookId": "a125d55e-57d4-438b-8194-518765b6ff32"
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0",
+					"mode": "list",
+					"cachedResultName": "Tractor_Specs_Template",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit?usp=drivesdk"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": 1039673625,
+					"mode": "list",
+					"cachedResultName": "Models",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit#gid=1039673625"
+				},
+				"filtersUI": {
+					"values": [
+						{
+							"lookupColumn": "Status",
+							"lookupValue": "Pending"
+						}
+					]
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.6,
+			"position": [-1408, 6976],
+			"id": "89ff0448-5783-466f-a741-074e1f587857",
+			"name": "Get Models1",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"options": {}
+			},
+			"type": "n8n-nodes-base.splitInBatches",
+			"typeVersion": 3,
+			"position": [-336, 6976],
+			"id": "10bb09d1-7e40-448b-a42b-ab0aab9abe21",
+			"name": "Loop For Adding Pack of Items1"
+		},
+		{
+			"parameters": {
+				"jsCode": "// вход: { Key, Category, Manufacturer, Model, Year, spec, confidence, parse_error, created_at }\nconst ts = new Date().toISOString().replace('T',' ').slice(0,19);\nconst spec = $json.spec || {};\nconst out = { ...spec };\n\n// базовые колонки для любых категорий\nout.Key         = $json.Key;\nout.Manufacturer= $json.Manufacturer || spec.manufacturer || '';\nout.Model       = $json.Model        || spec.model        || '';\nout.Year        = spec.year ?? $json.Year ?? '';\nout.Category    = $json.Category     || spec.category     || '';\nout.Status      = 'Done';\nout.confidence  = $json.confidence ?? null;\nout.sources     = JSON.stringify(spec.sources || []); // храним массив ссылок строкой\nout.created_at  = $json.created_at || ts;\nout.updated_at  = ts;\nout.parse_error = $json.parse_error || '';\nout.key = out.Key;\nout.category = out.Category;\nreturn { json: out };\n"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [2624, 6768],
+			"id": "4335d329-282e-4c7f-9a8a-26ae2ea36106",
+			"name": "Build Row for Category Sheet2"
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0",
+					"mode": "list",
+					"cachedResultName": "Tractor_Specs_Template",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit?usp=drivesdk"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": 1497996719,
+					"mode": "list",
+					"cachedResultName": "Registry",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit#gid=1497996719"
+				},
+				"filtersUI": {
+					"values": [
+						{
+							"lookupColumn": "category",
+							"lookupValue": "={{$json.Category}}"
+						}
+					]
+				},
+				"options": {
+					"returnFirstMatch": false
+				}
+			},
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.6,
+			"position": [80, 7088],
+			"id": "2e04b74e-db89-4e08-a325-0502dbde67b3",
+			"name": "Get Category1",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"mode": "chooseBranch"
+			},
+			"type": "n8n-nodes-base.merge",
+			"typeVersion": 3.2,
+			"position": [400, 7008],
+			"id": "ccf3c045-ac6d-45d0-8972-2167d3cb752a",
+			"name": "Sync Registry1"
+		},
+		{
+			"parameters": {
+				"url": "=https://sheets.googleapis.com/v4/spreadsheets/{{$json.spreadsheet_id}}/values/{{encodeURIComponent(\"'\" + $json.Category + \"'!1:1\")}}",
+				"authentication": "predefinedCredentialType",
+				"nodeCredentialType": "googleSheetsOAuth2Api",
+				"options": {}
+			},
+			"name": "GS Header (values.get)2",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4,
+			"position": [3232, 6768],
+			"notesInFlow": true,
+			"id": "c53c97fb-0e76-4dcd-98b7-d3f35ae36757",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			},
+			"notes": "Reads the **first row** (headers) of the target *Category* sheet via Google Sheets API.\n\nSelect **Authentication → Predefined Credential Type → Google Sheets** and pick your credential."
+		},
+		{
+			"parameters": {
+				"url": "=https://sheets.googleapis.com/v4/spreadsheets/{{$json.spreadsheet_id}}/values/{{encodeURIComponent($json.__key_column_range)}}?majorDimension=COLUMNS",
+				"authentication": "predefinedCredentialType",
+				"nodeCredentialType": "googleSheetsOAuth2Api",
+				"options": {}
+			},
+			"name": "GS Read Key Column (values.get)2",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4,
+			"position": [3792, 6768],
+			"notesInFlow": true,
+			"id": "a0aebc4f-c472-4372-b6d9-36a0a1b51085",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			},
+			"notes": "Reads all **Key** values (column) starting from row 2. The A1 range is computed in the previous Code node."
+		},
+		{
+			"parameters": {
+				"jsCode": "// --- Align to header & build values/ranges ---\n// На вход этой ноды приходит ответ \"GS Header (values.get)\"\nconst headerResp = $json;\nconst headers = (headerResp?.values && headerResp.values[0]) ? headerResp.values[0] : [];\nif (!headers.length) throw new Error('Header row is empty');\n\n// helpers\nfunction numToCol(n){ let s=''; while(n>0){ let m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26);} return s; }\nfunction quoteSheet(s){ return `'${String(s).replace(/'/g, \"''\")}'`; } // A1 требует одинарные кавычки\nfunction toCell(v){\n  if (v === null || v === undefined) return '';\n  if (Array.isArray(v)) return v.join(', ');              // по умолчанию массивы -> \"a, b, c\"\n  if (typeof v === 'object') return JSON.stringify(v);    // объекты -> JSON-строка\n  return v;                                               // примитивы как есть\n}\n// чтение по dot-пути: \"a.b.c\"\nfunction getByPath(o, path){\n  if (!o || !path) return undefined;\n  return path.split('.').reduce((acc, k) =>\n    (acc && Object.prototype.hasOwnProperty.call(acc, k)) ? acc[k] : undefined\n  , o);\n}\n\n// Исходные данные — из \"Set field\" (там лежит Category/Key/спеки)\nconst intake = ($items('Set field2', 0, $runIndex)?.[0]?.json) || {};\n\n// Определяем имя листа: 1) Category, 2) из range \"Sheet!A1:Z1\"\nconst sheetNameFromRange = (headerResp?.range && String(headerResp.range).includes('!'))\n  ? String(headerResp.range).split('!')[0]\n  : '';\nconst sheet = String(intake.Category || intake.category || sheetNameFromRange || '').trim();\nif (!sheet) throw new Error('Sheet name (Category) is empty');\nconst safeSheet = quoteSheet(sheet);\n\n// Собираем объект строки строго по шапке (поддержка dot-путей для intake/spec)\nconst spec  = intake.spec || {};\nconst rowObj = {};\nfor (const h of headers) {\n  const vFromIntake = getByPath(intake, h);\n  const vFromSpec   = getByPath(spec,   h);\n  rowObj[h] = (vFromIntake !== undefined) ? vFromIntake\n           : (vFromSpec   !== undefined) ? vFromSpec\n           : '';\n}\n\n// Специальный случай: колонка \"sources\" — всегда JSON-строка (а не \"url1, url2\")\nif (headers.includes('sources')) {\n  const src = getByPath(intake, 'sources') ?? getByPath(spec, 'sources');\n  rowObj['sources'] = (typeof src === 'string') ? src : JSON.stringify(src || []);\n}\n\n// Матрица 1×N (Sheets ждёт 2D-массив примитивов)\nconst values = [ headers.map(h => toCell(rowObj[h])) ];\n\n// Диапазоны A1\nconst lastColLetter  = numToCol(headers.length);\nconst rangeTable     = `${safeSheet}!A:${lastColLetter}`;\n\n// Столбец Key (со 2-й строки)\nconst keyIdx = headers.findIndex(h => String(h).trim().toLowerCase() === 'key');\nif (keyIdx < 0) throw new Error(\"Header does not contain 'Key'\");\nconst keyColLetter   = numToCol(keyIdx + 1);\nconst keyColumnRange = `${safeSheet}!${keyColLetter}2:${keyColLetter}`;\n\n// Если заранее известен номер строки — сформируем rangeRow\nlet rangeRow = null;\nconst knownRow = Number(intake.__match_row || intake.rowNumber || intake.row || 0);\nif (knownRow > 1) rangeRow = `${safeSheet}!A${knownRow}:${lastColLetter}${knownRow}`;\n\nreturn [{\n  json: {\n    ...intake,\n    __headers: headers,\n    __last_col_letter: lastColLetter,\n    __key_column_range: keyColumnRange,\n    values, rangeTable, rangeRow\n  }\n}];\n"
+			},
+			"name": "Code: Align header & build ranges2",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [3504, 6768],
+			"notesInFlow": true,
+			"id": "c15217d7-08a7-4354-b30f-04a4b7f27827",
+			"notes": "Aligns payload to the current sheet header, builds `values`, `rangeTable` and `rangeRow` (if known), and computes the A1 range of the Key column."
+		},
+		{
+			"parameters": {
+				"jsCode": "// --- Resolve existing row by Key ---\n// На входе этой ноды — ответ из GS Read Key Column\nconst colResp   = $json;\nconst colValues = (colResp?.values && colResp.values[0]) ? colResp.values[0] : [];\n\n// исходный item (из Set field)\nconst intake = $items('Set field2', 0, $runIndex)?.[0]?.json || {};\nconst key = String(intake.Key || '').trim();\n\n// результат Align (в нём уже есть values/rangeTable/__last_col_letter)\nconst alignOut = $items('Code: Align header & build ranges2', 0, $runIndex)?.[0]?.json || {};\nconst last = alignOut.__last_col_letter || 'A';\nconst sheetName = String(intake.Category || '').replace(/'/g, \"''\");\nconst safeSheet = `'${sheetName}'`;\n\n// поиск строки по Key\nlet matchRow = null;\nfor (let i = 0; i < colValues.length; i++) {\n  if (String(colValues[i] ?? '').trim() === key) { matchRow = i + 2; break; }\n}\n\n// A1 диапазон строки, если нашли\nlet rangeRow = null;\nif (matchRow) rangeRow = `${safeSheet}!A${matchRow}:${last}${matchRow}`;\n\n// Fallback на случай, если кто-то обрезал rangeTable\nconst ensuredRangeTable = alignOut.rangeTable ?? `${safeSheet}!A:${last}`;\n\nreturn [{\n  json: {\n    ...alignOut,                // ⬅️ важно: прокидываем всё, включая values и rangeTable\n    rangeTable: ensuredRangeTable,\n    __match_row: matchRow,\n    rangeRow\n  }\n}];\n"
+			},
+			"name": "Code: Resolve match row2",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [4064, 6768],
+			"notesInFlow": true,
+			"id": "bb7fce1f-4ea5-4a71-8731-7602632278b3",
+			"notes": "Finds existing row by `Key` by scanning the Key column values; computes `rangeRow` if found."
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 1
+					},
+					"conditions": [
+						{
+							"id": "f5707426-b711-4a9a-ba0b-c67dd4be2889",
+							"leftValue": "={{ !!$json.rangeRow }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"name": "IF: row exists?2",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2,
+			"position": [4336, 6768],
+			"id": "b4e08f94-4d3a-4da7-b05d-a3250f780f46"
+		},
+		{
+			"parameters": {
+				"method": "PUT",
+				"url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $('Set field2').item.json.spreadsheet_id }}/values/{{encodeURIComponent($json.rangeRow)}}?valueInputOption=RAW",
+				"authentication": "predefinedCredentialType",
+				"nodeCredentialType": "googleSheetsOAuth2Api",
+				"sendBody": true,
+				"bodyParameters": {
+					"parameters": [
+						{
+							"name": "values",
+							"value": "={{ $json.values }}"
+						}
+					]
+				},
+				"options": {}
+			},
+			"name": "GS Update (values.update)2",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4,
+			"position": [4592, 6672],
+			"notesInFlow": true,
+			"id": "416c5227-ea55-4b7f-91a9-22827a9e654b",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			},
+			"notes": "Updates the found row by A1 range. Select **Authentication → Predefined Credential Type → Google Sheets**."
+		},
+		{
+			"parameters": {
+				"method": "POST",
+				"url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $('Set field2').item.json.spreadsheet_id }}/values/{{encodeURIComponent($json.rangeTable)}}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+				"authentication": "predefinedCredentialType",
+				"nodeCredentialType": "googleSheetsOAuth2Api",
+				"sendBody": true,
+				"bodyParameters": {
+					"parameters": [
+						{
+							"name": "values",
+							"value": "={{ $json.values }}"
+						}
+					]
+				},
+				"options": {}
+			},
+			"name": "GS Append (values.append)2",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4,
+			"position": [4592, 6896],
+			"notesInFlow": true,
+			"id": "401517a1-59fd-4390-80f7-0f437b9f52c9",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			},
+			"notes": "Appends the row to the end of the logical table in range. Select **Authentication → Predefined Credential Type → Google Sheets**."
+		},
+		{
+			"parameters": {
+				"assignments": {
+					"assignments": [
+						{
+							"id": "0033a7bd-2edc-40c3-b9b2-8fbbec45983b",
+							"name": "spreadsheet_id",
+							"value": "={{ $items('Get Category1', 0, $runIndex)[0].json.target_spreadsheet_id_category }}",
+							"type": "string"
+						},
+						{
+							"id": "81d699da-74fa-43a5-831b-b576b22ca006",
+							"name": "orig_spreadsheet_id",
+							"type": "string",
+							"value": "={{ $items('Carry row_number1', 0, $runIndex)[0].json.spreadsheet_id }}"
+						},
+						{
+							"id": "4593d334-4a9a-4647-8cc1-d083b1d47cda",
+							"name": "orig_sheet_name",
+							"type": "string",
+							"value": "={{ $items('Carry row_number1', 0, $runIndex)[0].json.sheet_name }}"
+						}
+					]
+				},
+				"includeOtherFields": true,
+				"options": {}
+			},
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [2896, 6768],
+			"id": "49937c3c-8181-4d0e-ac31-0d7b7f20adcc",
+			"name": "Set field2"
+		},
+		{
+			"parameters": {
+				"jsCode": "// вход: { Key, Category, Manufacturer, Model, Year, spec, confidence, parse_error, created_at }\nconst ts = new Date().toISOString().replace('T',' ').slice(0,19);\nconst spec = $json.spec || {};\nconst out = { ...spec };\n\n// базовые колонки для любых категорий\nout.Key         = $json.Key;\nout.Manufacturer= $json.Manufacturer || spec.manufacturer || '';\nout.Model       = $json.Model        || spec.model        || '';\nout.Year        = spec.year ?? $json.Year ?? '';\nout.Category    = $json.Category     || spec.category     || '';\nout.Status      = 'Done';\nout.confidence  = $json.confidence ?? null;\nout.sources     = JSON.stringify(spec.sources || []); // храним массив ссылок строкой\nout.created_at  = $json.created_at || ts;\nout.updated_at  = ts;\nout.parse_error = $json.parse_error || '';\nout.key = out.Key;\nout.category = out.Category;\nreturn { json: out };\n"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [2640, 7248],
+			"id": "01e4a5f9-754e-46b6-b298-5104f2570851",
+			"name": "Build Row for Category Sheet3"
+		},
+		{
+			"parameters": {
+				"url": "=https://sheets.googleapis.com/v4/spreadsheets/{{$json.spreadsheet_id}}/values/{{encodeURIComponent(\"'\" + $json.Category + \"'!1:1\")}}",
+				"authentication": "predefinedCredentialType",
+				"nodeCredentialType": "googleSheetsOAuth2Api",
+				"options": {}
+			},
+			"name": "GS Header (values.get)3",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4,
+			"position": [3248, 7248],
+			"notesInFlow": true,
+			"id": "9985b6ae-9edc-4da6-8cc3-e71e8493ec09",
+			"retryOnFail": true,
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			},
+			"notes": "Reads the **first row** (headers) of the target *Category* sheet via Google Sheets API.\n\nSelect **Authentication → Predefined Credential Type → Google Sheets** and pick your credential."
+		},
+		{
+			"parameters": {
+				"url": "=https://sheets.googleapis.com/v4/spreadsheets/{{$json.spreadsheet_id}}/values/{{encodeURIComponent($json.__key_column_range)}}?majorDimension=COLUMNS",
+				"authentication": "predefinedCredentialType",
+				"nodeCredentialType": "googleSheetsOAuth2Api",
+				"options": {}
+			},
+			"name": "GS Read Key Column (values.get)3",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4,
+			"position": [3792, 7248],
+			"notesInFlow": true,
+			"id": "c40a4174-b8b7-43ea-b65e-b6604b93624b",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			},
+			"notes": "Reads all **Key** values (column) starting from row 2. The A1 range is computed in the previous Code node."
+		},
+		{
+			"parameters": {
+				"jsCode": "// --- Align to header & build values/ranges ---\n// На вход этой ноды приходит ответ \"GS Header (values.get)\"\nconst headerResp = $json;\nconst headers = (headerResp?.values && headerResp.values[0]) ? headerResp.values[0] : [];\nif (!headers.length) throw new Error('Header row is empty');\n\n// helpers\nfunction numToCol(n){ let s=''; while(n>0){ let m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26);} return s; }\nfunction quoteSheet(s){ return `'${String(s).replace(/'/g, \"''\")}'`; } // A1 требует одинарные кавычки\nfunction toCell(v){\n  if (v === null || v === undefined) return '';\n  if (Array.isArray(v)) return v.join(', ');              // по умолчанию массивы -> \"a, b, c\"\n  if (typeof v === 'object') return JSON.stringify(v);    // объекты -> JSON-строка\n  return v;                                               // примитивы как есть\n}\n// чтение по dot-пути: \"a.b.c\"\nfunction getByPath(o, path){\n  if (!o || !path) return undefined;\n  return path.split('.').reduce((acc, k) =>\n    (acc && Object.prototype.hasOwnProperty.call(acc, k)) ? acc[k] : undefined\n  , o);\n}\n\n// Исходные данные — из \"Set field\" (там лежит Category/Key/спеки)\nconst intake = ($items('Set field3', 0, $runIndex)?.[0]?.json) || {};\n\n// Определяем имя листа: 1) Category, 2) из range \"Sheet!A1:Z1\"\nconst sheetNameFromRange = (headerResp?.range && String(headerResp.range).includes('!'))\n  ? String(headerResp.range).split('!')[0]\n  : '';\nconst sheet = String(intake.Category || intake.category || sheetNameFromRange || '').trim();\nif (!sheet) throw new Error('Sheet name (Category) is empty');\nconst safeSheet = quoteSheet(sheet);\n\n// Собираем объект строки строго по шапке (поддержка dot-путей для intake/spec)\nconst spec  = intake.spec || {};\nconst rowObj = {};\nfor (const h of headers) {\n  const vFromIntake = getByPath(intake, h);\n  const vFromSpec   = getByPath(spec,   h);\n  rowObj[h] = (vFromIntake !== undefined) ? vFromIntake\n           : (vFromSpec   !== undefined) ? vFromSpec\n           : '';\n}\n\n// Специальный случай: колонка \"sources\" — всегда JSON-строка (а не \"url1, url2\")\nif (headers.includes('sources')) {\n  const src = getByPath(intake, 'sources') ?? getByPath(spec, 'sources');\n  rowObj['sources'] = (typeof src === 'string') ? src : JSON.stringify(src || []);\n}\n\n// Матрица 1×N (Sheets ждёт 2D-массив примитивов)\nconst values = [ headers.map(h => toCell(rowObj[h])) ];\n\n// Диапазоны A1\nconst lastColLetter  = numToCol(headers.length);\nconst rangeTable     = `${safeSheet}!A:${lastColLetter}`;\n\n// Столбец Key (со 2-й строки)\nconst keyIdx = headers.findIndex(h => String(h).trim().toLowerCase() === 'key');\nif (keyIdx < 0) throw new Error(\"Header does not contain 'Key'\");\nconst keyColLetter   = numToCol(keyIdx + 1);\nconst keyColumnRange = `${safeSheet}!${keyColLetter}2:${keyColLetter}`;\n\n// Если заранее известен номер строки — сформируем rangeRow\nlet rangeRow = null;\nconst knownRow = Number(intake.__match_row || intake.rowNumber || intake.row || 0);\nif (knownRow > 1) rangeRow = `${safeSheet}!A${knownRow}:${lastColLetter}${knownRow}`;\n\nreturn [{\n  json: {\n    ...intake,\n    __headers: headers,\n    __last_col_letter: lastColLetter,\n    __key_column_range: keyColumnRange,\n    values, rangeTable, rangeRow\n  }\n}];\n"
+			},
+			"name": "Code: Align header & build ranges3",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [3504, 7248],
+			"notesInFlow": true,
+			"id": "fb106e9a-874b-40b4-bdcd-4e46e061b86e",
+			"notes": "Aligns payload to the current sheet header, builds `values`, `rangeTable` and `rangeRow` (if known), and computes the A1 range of the Key column."
+		},
+		{
+			"parameters": {
+				"jsCode": "// --- Resolve existing row by Key ---\n// На входе этой ноды — ответ из GS Read Key Column\nconst colResp   = $json;\nconst colValues = (colResp?.values && colResp.values[0]) ? colResp.values[0] : [];\n\n// исходный item (из Set field)\nconst intake = $items('Set field3', 0, $runIndex)?.[0]?.json || {};\nconst key = String(intake.Key || '').trim();\n\n// результат Align (в нём уже есть values/rangeTable/__last_col_letter)\nconst alignOut = $items('Code: Align header & build ranges3', 0, $runIndex)?.[0]?.json || {};\nconst last = alignOut.__last_col_letter || 'A';\nconst sheetName = String(intake.Category || '').replace(/'/g, \"''\");\nconst safeSheet = `'${sheetName}'`;\n\n// поиск строки по Key\nlet matchRow = null;\nfor (let i = 0; i < colValues.length; i++) {\n  if (String(colValues[i] ?? '').trim() === key) { matchRow = i + 2; break; }\n}\n\n// A1 диапазон строки, если нашли\nlet rangeRow = null;\nif (matchRow) rangeRow = `${safeSheet}!A${matchRow}:${last}${matchRow}`;\n\n// Fallback на случай, если кто-то обрезал rangeTable\nconst ensuredRangeTable = alignOut.rangeTable ?? `${safeSheet}!A:${last}`;\n\nreturn [{\n  json: {\n    ...alignOut,                // ⬅️ важно: прокидываем всё, включая values и rangeTable\n    rangeTable: ensuredRangeTable,\n    __match_row: matchRow,\n    rangeRow\n  }\n}];\n"
+			},
+			"name": "Code: Resolve match row3",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [4064, 7248],
+			"notesInFlow": true,
+			"id": "0fe9d988-3a61-449d-9d94-d9e1a7f8fcc1",
+			"notes": "Finds existing row by `Key` by scanning the Key column values; computes `rangeRow` if found."
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 1
+					},
+					"conditions": [
+						{
+							"id": "f5707426-b711-4a9a-ba0b-c67dd4be2889",
+							"leftValue": "={{ !!$json.rangeRow }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"name": "IF: row exists?3",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2,
+			"position": [4384, 7248],
+			"id": "0f632ee5-d7c3-4787-948e-fb86dab2a765"
+		},
+		{
+			"parameters": {
+				"method": "PUT",
+				"url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $('Set field3').item.json.spreadsheet_id }}/values/{{encodeURIComponent($json.rangeRow)}}?valueInputOption=RAW",
+				"authentication": "predefinedCredentialType",
+				"nodeCredentialType": "googleSheetsOAuth2Api",
+				"sendBody": true,
+				"bodyParameters": {
+					"parameters": [
+						{
+							"name": "values",
+							"value": "={{ $json.values }}"
+						}
+					]
+				},
+				"options": {}
+			},
+			"name": "GS Update (values.update)3",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4,
+			"position": [4608, 7152],
+			"notesInFlow": true,
+			"id": "ba38cbc3-3053-4bf2-9d16-034cf1fb3471",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			},
+			"notes": "Updates the found row by A1 range. Select **Authentication → Predefined Credential Type → Google Sheets**."
+		},
+		{
+			"parameters": {
+				"method": "POST",
+				"url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $('Set field3').item.json.spreadsheet_id }}/values/{{encodeURIComponent($json.rangeTable)}}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+				"authentication": "predefinedCredentialType",
+				"nodeCredentialType": "googleSheetsOAuth2Api",
+				"sendBody": true,
+				"bodyParameters": {
+					"parameters": [
+						{
+							"name": "values",
+							"value": "={{ $json.values }}"
+						}
+					]
+				},
+				"options": {}
+			},
+			"name": "GS Append (values.append)3",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4,
+			"position": [4608, 7344],
+			"notesInFlow": true,
+			"id": "6c40fedb-d2ac-4c24-ae48-abf4961b862d",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			},
+			"notes": "Appends the row to the end of the logical table in range. Select **Authentication → Predefined Credential Type → Google Sheets**."
+		},
+		{
+			"parameters": {
+				"assignments": {
+					"assignments": [
+						{
+							"id": "0033a7bd-2edc-40c3-b9b2-8fbbec45983b",
+							"name": "spreadsheet_id",
+							"value": "={{ $items('Get Category1', 0, $runIndex)[0].json.target_spreadsheet_id_review }}",
+							"type": "string"
+						},
+						{
+							"id": "fa29eeea-de2a-42d5-a23e-308811395ab2",
+							"name": "orig_spreadsheet_id",
+							"type": "string",
+							"value": "={{ $items('Carry row_number1', 0, $runIndex)[0].json.spreadsheet_id }}"
+						},
+						{
+							"id": "ac8f269a-62f0-4866-a28f-2fc5a5345b03",
+							"name": "orig_sheet_name",
+							"type": "string",
+							"value": "={{ $items('Carry row_number1', 0, $runIndex)[0].json.sheet_name }}"
+						}
+					]
+				},
+				"includeOtherFields": true,
+				"options": {}
+			},
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [2896, 7248],
+			"id": "0de25c4a-a642-473d-a113-7d7d1fb8d8ae",
+			"name": "Set field3"
+		},
+		{
+			"parameters": {
+				"operation": "appendOrUpdate",
+				"documentId": {
+					"__rl": true,
+					"value": "1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0",
+					"mode": "list",
+					"cachedResultName": "Tractor_Specs_Template",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit?usp=drivesdk"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": 1039673625,
+					"mode": "list",
+					"cachedResultName": "Models",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit#gid=1039673625"
+				},
+				"columns": {
+					"mappingMode": "defineBelow",
+					"value": {
+						"Manufacturer": "={{ $('Code: Resolve match row2').item.json.manufacturer }}",
+						"Model": "={{ $('Code: Resolve match row2').item.json.model }}",
+						"Year": "={{ $('Code: Resolve match row2').item.json.year }}",
+						"Category": "={{ $('Code: Resolve match row2').item.json.category }}",
+						"Key": "={{ $('Code: Resolve match row2').item.json.Key }}",
+						"updated_at": "={{ $('Code: Resolve match row2').item.json.updated_at }}",
+						"confidence": "={{ $('Code: Resolve match row2').item.json.confidence }}",
+						"parse_error": "={{ $('Code: Resolve match row2').item.json.parse_error }}",
+						"Status": "Done",
+						"total_tokens": "={{ $('HTTP Request (OpenAI Response)3').item.json.usage.total_tokens }}",
+						"gpt_model": "={{ $('HTTP Request (OpenAI Response)3').item.json.model }}",
+						"input_tokens": "={{ $('HTTP Request (OpenAI Response)3').item.json.usage.input_tokens }}",
+						"output_tokens": "={{ $('HTTP Request (OpenAI Response)3').item.json.usage.output_tokens }}"
+					},
+					"matchingColumns": ["Key"],
+					"schema": [
+						{
+							"id": "Manufacturer",
+							"displayName": "Manufacturer",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Model",
+							"displayName": "Model",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Year",
+							"displayName": "Year",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Category",
+							"displayName": "Category",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Key",
+							"displayName": "Key",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "Status",
+							"displayName": "Status",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "CreatedAt",
+							"displayName": "CreatedAt",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": true
+						},
+						{
+							"id": "updated_at",
+							"displayName": "updated_at",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "spec_json",
+							"displayName": "spec_json",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": true
+						},
+						{
+							"id": "confidence",
+							"displayName": "confidence",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "parse_error",
+							"displayName": "parse_error",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "output_tokens",
+							"displayName": "output_tokens",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "input_tokens",
+							"displayName": "input_tokens",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "total_tokens",
+							"displayName": "total_tokens",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "gpt_model",
+							"displayName": "gpt_model",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						}
+					],
+					"attemptToConvertTypes": false,
+					"convertFieldsToString": false
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.6,
+			"position": [5424, 7440],
+			"id": "04f0494b-7d01-4efb-80d3-9dbf2cc85231",
+			"name": "Append or Update row in Models (by Key)6",
+			"retryOnFail": true,
+			"waitBetweenTries": null,
+			"maxTries": null,
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"operation": "appendOrUpdate",
+				"documentId": {
+					"__rl": true,
+					"value": "1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0",
+					"mode": "list",
+					"cachedResultName": "Tractor_Specs_Template",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit?usp=drivesdk"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": 1039673625,
+					"mode": "list",
+					"cachedResultName": "Models",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit#gid=1039673625"
+				},
+				"columns": {
+					"mappingMode": "defineBelow",
+					"value": {
+						"Manufacturer": "={{ $('Build Row for Category Sheet3').item.json.Manufacturer }}",
+						"Model": "={{ $('Build Row for Category Sheet3').item.json.Model }}",
+						"Year": "={{ $('Build Row for Category Sheet3').item.json.Year }}",
+						"Category": "={{ $('Build Row for Category Sheet3').item.json.Category }}",
+						"Key": "={{ $('Build Row for Category Sheet3').item.json.Key }}",
+						"updated_at": "={{ $('Build Row for Category Sheet3').item.json.updated_at }}",
+						"confidence": "={{ $('Build Row for Category Sheet3').item.json.confidence }}",
+						"parse_error": "={{ $('Build Row for Category Sheet3').item.json.parse_error }}",
+						"Status": "Need Review",
+						"total_tokens": "={{ $('HTTP Request (OpenAI Response)3').item.json.usage.total_tokens }}",
+						"output_tokens": "={{ $('HTTP Request (OpenAI Response)3').item.json.usage.output_tokens }}",
+						"input_tokens": "={{ $('HTTP Request (OpenAI Response)3').item.json.usage.input_tokens }}",
+						"gpt_model": "={{ $('HTTP Request (OpenAI Response)3').item.json.model }}"
+					},
+					"matchingColumns": ["Key"],
+					"schema": [
+						{
+							"id": "Manufacturer",
+							"displayName": "Manufacturer",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Model",
+							"displayName": "Model",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Year",
+							"displayName": "Year",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Category",
+							"displayName": "Category",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Key",
+							"displayName": "Key",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "Status",
+							"displayName": "Status",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "CreatedAt",
+							"displayName": "CreatedAt",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": true
+						},
+						{
+							"id": "updated_at",
+							"displayName": "updated_at",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "spec_json",
+							"displayName": "spec_json",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": true
+						},
+						{
+							"id": "confidence",
+							"displayName": "confidence",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "parse_error",
+							"displayName": "parse_error",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "output_tokens",
+							"displayName": "output_tokens",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "input_tokens",
+							"displayName": "input_tokens",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "total_tokens",
+							"displayName": "total_tokens",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "gpt_model",
+							"displayName": "gpt_model",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						}
+					],
+					"attemptToConvertTypes": false,
+					"convertFieldsToString": false
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.6,
+			"position": [4944, 7264],
+			"id": "9521ec8c-89ed-48f0-9d1c-7e6c60ffd969",
+			"name": "Append or Update row in Models (by Key)7",
+			"retryOnFail": true,
+			"waitBetweenTries": null,
+			"maxTries": null,
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "loose",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "42c2a41e-7183-4f04-931e-0fc45197b98a",
+							"leftValue": "={{$json.body.spreadsheet_id}}",
+							"rightValue": "",
+							"operator": {
+								"type": "string",
+								"operation": "notEmpty",
+								"singleValue": true
+							}
+						},
+						{
+							"id": "f1790b8d-6d1f-49dd-bd94-250c8275157a",
+							"leftValue": "={{$json.body.sheet_name}}",
+							"rightValue": "",
+							"operator": {
+								"type": "string",
+								"operation": "notEmpty",
+								"singleValue": true
+							}
+						},
+						{
+							"id": "b2c375e3-c684-4edb-9433-61ba18abdf5d",
+							"leftValue": "={{$json.body.body.spreadsheet_id}}",
+							"rightValue": "",
+							"operator": {
+								"type": "string",
+								"operation": "notEmpty",
+								"singleValue": true
+							}
+						},
+						{
+							"id": "ffec34f8-2cbc-4363-8943-3f0773ca93c2",
+							"leftValue": "={{$json.body.body.sheet_name}}",
+							"rightValue": "",
+							"operator": {
+								"type": "string",
+								"operation": "empty",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"looseTypeValidation": true,
+				"options": {}
+			},
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [-1616, 6752],
+			"id": "815ae8ea-5fad-461a-aab6-57f6686caccc",
+			"name": "dynamic intake?"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Считаем входные items из текущей ветки\nconst total = $input.all().length;\n\n// Разделяем состояние по запускам, чтобы не конфликтовало при параллельных запусках\nconst execId = $execution.id; // уникальный id выполнения\nconst g = $getWorkflowStaticData('global');\ng.progress = g.progress || {};\nconst p = g.progress[execId] || (g.progress[execId] = {});\n\nif (!p.started) {\n  p.started = true;\n  p.total = total;\n  p.done = 0;\n  p.chat_id = -1002660174302; // твой канал\n  p.message_id = null;\n\n  return [{\n    json: {\n      chat_id: p.chat_id,\n      text: `🚀 Processing start: ${total} models. \\nIn progress: ${total}\\nUploaded: 0 (0%)`\n    }\n  }];\n}\n\n// если по какой-то причине в ноду прилетело >1 захода — ничего не дублируем\nreturn [];\n"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [-1120, 6752],
+			"id": "1167998d-ea5d-4d81-b10b-a6961008fa97",
+			"name": "Init Progress"
+		},
+		{
+			"parameters": {
+				"chatId": "={{$json.chat_id}}",
+				"text": "={{$json.text}}",
+				"additionalFields": {}
+			},
+			"type": "n8n-nodes-base.telegram",
+			"typeVersion": 1.2,
+			"position": [-912, 6688],
+			"id": "90ca16b8-5e14-4a59-be16-29c5098c01f5",
+			"name": "TG Progress: Start",
+			"webhookId": "900dc654-4450-4b2b-94b9-5a05f3530fc9",
+			"retryOnFail": true,
+			"credentials": {
+				"telegramApi": {
+					"id": "82w8DNQDQwh3sygG",
+					"name": "Telegram account"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"jsCode": "const execId = $execution.id;\nconst g = $getWorkflowStaticData('global');\nconst p = g.progress?.[execId] || {};\n\np.chat_id = p.chat_id ?? ($json.chat?.id ?? $json.result?.chat?.id);\np.message_id = $json.message_id ?? $json.result?.message_id ?? p.message_id;\np.message_timestamp = $json.message_timestamp ?? $json.result?.message_timestamp ?? p.message_timestamp;\n\n// просто прокидываем дальше\nreturn [{ json: { ok: true } }];\n"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [-672, 6784],
+			"id": "e75b132b-d6d9-41d2-a6b9-4761c8aab7f6",
+			"name": "Capture message_id"
+		},
+		{
+			"parameters": {
+				"jsCode": "const execId = $execution.id;\nconst g = $getWorkflowStaticData('global');\nconst p = g.progress?.[execId];\n\nif (!p || !p.started || !p.message_id || !p.chat_id) {\n  // нечего обновлять\n  return [];\n}\n\np.done = (p.done || 0) + 1;\nconst total = p.total || 1;\nconst left = Math.max(total - p.done, 0);\nconst percent = Math.floor((p.done / total) * 100);\n\nreturn [{\n  json: {\n    chat_id: p.chat_id,\n    message_id: p.message_id,\n    message_timestamp: p.message_timestamp,\n    // если используешь parse_mode=HTML — не забудь экранирование\n    text: `⏳ Progress: ${percent}%\\nIn process: ${left}\\nUploaded: ${p.done} from ${total}`\n  }\n}];\n"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [5408, 7088],
+			"id": "ef04fc10-0eb4-4b01-97f1-062a93ef38c2",
+			"name": "Progress Tick"
+		},
+		{
+			"parameters": {
+				"operation": "editMessageText",
+				"chatId": "={{$json.chat_id}}",
+				"messageId": "={{$json.message_id}}",
+				"text": "={{$json.text}}",
+				"additionalFields": {}
+			},
+			"type": "n8n-nodes-base.telegram",
+			"typeVersion": 1.2,
+			"position": [5616, 6992],
+			"id": "306801e5-a7ec-4998-b61e-4317b6e4193f",
+			"name": "TG Progress: Edit",
+			"webhookId": "b889bf7c-2b3c-417d-ba72-03648a60560b",
+			"retryOnFail": true,
+			"credentials": {
+				"telegramApi": {
+					"id": "82w8DNQDQwh3sygG",
+					"name": "Telegram account"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"jsCode": "const execId = $execution.id;\nconst g = $getWorkflowStaticData('global');\nconst p = g.progress?.[execId];\n\nif (!p || !p.message_id) return [];\n\nconst total = p.total || 0;\nconst done = p.done || 0;\n\nconst out = [{\n  json: {\n    chat_id: p.chat_id,\n    message_id: p.message_id,\n    message_timestamp: p.message_timestamp,\n    text: `✅ Done: ${done}/${total} \\nAll models are recorded.`\n  }\n}];\n\n// аккуратно подчистим состояние для этого запуска\ndelete g.progress[execId];\nreturn out;\n"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [80, 6736],
+			"id": "2754d8f2-484d-4297-befb-9febffa7577f",
+			"name": "Progress Done"
+		},
+		{
+			"parameters": {
+				"operation": "editMessageText",
+				"chatId": "={{$json.chat_id}}",
+				"messageId": "={{$json.message_id}}",
+				"text": "={{$json.text}}",
+				"additionalFields": {}
+			},
+			"type": "n8n-nodes-base.telegram",
+			"typeVersion": 1.2,
+			"position": [320, 6624],
+			"id": "163373a3-7a16-4398-b443-516eed2019c2",
+			"name": "TG Progress: Done",
+			"webhookId": "5cbdc3c0-0c79-4e85-a2eb-bf93bf0069d5",
+			"retryOnFail": true,
+			"credentials": {
+				"telegramApi": {
+					"id": "82w8DNQDQwh3sygG",
+					"name": "Telegram account"
+				}
+			}
+		},
+		{
+			"parameters": {},
+			"type": "n8n-nodes-base.wait",
+			"typeVersion": 1.1,
+			"position": [3056, 6768],
+			"id": "91f88c48-0d24-461b-90ee-cbc48c9de1bf",
+			"name": "Wait4",
+			"webhookId": "a125d55e-57d4-438b-8194-518765b6ff32"
+		},
+		{
+			"parameters": {},
+			"type": "n8n-nodes-base.wait",
+			"typeVersion": 1.1,
+			"position": [3072, 7248],
+			"id": "faf5adaf-670a-4352-b922-b62a3f4cd36e",
+			"name": "Wait5",
+			"webhookId": "a125d55e-57d4-438b-8194-518765b6ff32"
+		},
+		{
+			"parameters": {
+				"operation": "append",
+				"documentId": {
+					"__rl": true,
+					"value": "={{ $('Set field3').item.json.spreadsheet_id }}",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "gid=0",
+					"mode": "list",
+					"cachedResultName": "Review",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wmoO7au6OWNuVetfBKou21yiKlYSORoFqB66Ltr8Mfg/edit#gid=0"
+				},
+				"columns": {
+					"mappingMode": "autoMapInputData",
+					"value": {},
+					"matchingColumns": [],
+					"schema": [
+						{
+							"id": "Key",
+							"displayName": "Key",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Manufacturer",
+							"displayName": "Manufacturer",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Model",
+							"displayName": "Model",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Year",
+							"displayName": "Year",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Category",
+							"displayName": "Category",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "error_type",
+							"displayName": "error_type",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "parse_error",
+							"displayName": "parse_error",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "confidence",
+							"displayName": "confidence",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "raw_response",
+							"displayName": "raw_response",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "reviewed_by",
+							"displayName": "reviewed_by",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "reviewed_at",
+							"displayName": "reviewed_at",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "decision",
+							"displayName": "decision",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "comments",
+							"displayName": "comments",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						}
+					],
+					"attemptToConvertTypes": false,
+					"convertFieldsToString": false
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.6,
+			"position": [5136, 7440],
+			"id": "2db88bc9-f445-4079-99b8-7e4b38e736e2",
+			"name": "Append in Review1",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"mode": "runOnceForEachItem",
+				"jsCode": "// === Build Responses Body (Responses API + web_search + Structured Outputs via text.format) ===\nconst intake = $json; // запись из Models\nconst reg = ($items('Get Category1', 0, $runIndex)?.[0]?.json) || {};\n\n// helpers\nfunction safeParse(v, fallback) {\n  try { return typeof v === 'string' ? JSON.parse(v) : (v ?? fallback); }\n  catch { return fallback; }\n}\nfunction fill(t) {\n  const cat = String(intake.Category ?? intake.category ?? '').trim();\n  return String(t || '')\n    .replace(/{{\\s*Manufacturer\\s*}}/g, String(intake.Manufacturer || '').trim())\n    .replace(/{{\\s*Model\\s*}}/g,        String(intake.Model || '').trim())\n    .replace(/{{\\s*Year\\s*}}/g,         String(intake.Year || '').trim())\n    .replace(/{{\\s*Category\\s*}}/g,     cat);\n}\n\n// из Registry\nconst sysRaw   = String(reg.system_prompt || '').trim();\nconst usrTpl   = String(reg.user_prompt   || '').trim();\nconst queries  = safeParse(reg.search_queries || '[]', []);\nconst filledQueries = (Array.isArray(queries) ? queries.map(q => fill(q)) : []).slice(0, 6);\n\n// JSON Schema + фиксация базовых полей\nlet schema = safeParse(reg.json_schema || '{}', {}) || {};\nschema.type = 'object';\nschema.additionalProperties = schema.additionalProperties ?? false;\nschema.properties = schema.properties || {};\n\nconst mfr  = String(intake.Manufacturer || '').trim();\nconst mdl  = String(intake.Model || '').trim();\nconst year = Number(intake.Year);\nconst cat  = String(intake.Category || '').trim();\n\nschema.properties.manufacturer = mfr  ? { type: 'string', const: mfr }  : (schema.properties.manufacturer || { type: 'string' });\nschema.properties.model        = mdl  ? { type: 'string', const: mdl }  : (schema.properties.model        || { type: 'string' });\nschema.properties.year         = Number.isFinite(year) ? { type: 'number', const: year } : (schema.properties.year || { type: 'number' });\nschema.properties.category     = cat  ? { type: 'string', const: cat }  : (schema.properties.category     || { type: 'string' });\nschema.properties.sources    ||= { type: 'array', items: { type: 'string' } };\nschema.required = Object.keys(schema.properties);\n\n// Глобальные guardrails + дедуп с registry.system_prompt\nconst globalGuardrails = [\n  \"Return ONLY one JSON object matching the provided JSON Schema (strict).\",\n  \"Use the built-in web search, but perform at most 2 searches and open at most 2 result pages total.\",\n  \"Prefer OEM/dealer spec pages and brochures (e.g., deere.com, media.cnh.com, cat.com, cdn.claas.com).\",\n  \"If the exact model-year cannot be verified from OEM/dealer, set those fields to null.\",\n  \"Convert to SI units: mm, kg, L, km/h, L/min, kPa, hp. Unknown/inapplicable/conflicting → null.\",\n  \"Do not add or rename fields; adhere strictly to the schema.\"\n].join(\"\\n\");\n\nfunction mergeSystemPrompts(globalSys, registrySys) {\n  const lines = (globalSys + \"\\n\" + (registrySys || \"\"))\n    .split(\"\\n\").map(s => s.trim()).filter(Boolean);\n  return Array.from(new Set(lines)).join(\"\\n\");\n}\nconst systemFinal = mergeSystemPrompts(globalGuardrails, sysRaw);\n\n// user + короткие подсказки\nconst userFilled = fill(usrTpl);\nconst userContent = filledQueries.length\n  ? `${userFilled}\\n\\nSearch hints:\\n- ${filledQueries.join('\\n- ')}`\n  : userFilled;\n\n\nconst preferredModel = reg.preferred_model || \"gpt-5-mini-2025-08-07\"\nconst tools = filledQueries.length ? [{ type: \"web_search\" }] : [];\nconst tool_choice = tools.length ? \"auto\" : \"none\";\n\nconst responses_body = {\n  model: preferredModel,\n  reasoning: { effort: \"medium\" },\n  ...(tools.length ? { tools, tool_choice } : { tool_choice }),\n  input: [\n    { role: \"system\", content: systemFinal },\n    { role: \"user\",   content: userContent }\n  ],\n  text: {\n    verbosity: \"medium\",\n    format: {\n      type: \"json_schema\",\n      name: `${String(cat || 'spec').toLowerCase()}_spec_v1`,\n      schema,\n      strict: true\n    }\n  }\n};\n\nconst threshold = Number(reg.confidence_threshold || 80);\n\nreturn {\n  json: {\n    ...intake,\n    responses_body,\n    confidence_threshold: threshold\n  }\n};\n"
+			},
+			"id": "5cfb8db4-ef33-4963-967f-d9724a579728",
+			"name": "Code (Build Responses Body)4",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [784, 7088]
+		},
+		{
+			"parameters": {
+				"httpMethod": "POST",
+				"path": "tractor-intake",
+				"authentication": "headerAuth",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.webhook",
+			"typeVersion": 2.1,
+			"position": [-1792, 6752],
+			"id": "3a03d5d6-b11a-42ec-be50-9f49dc1b70a8",
+			"name": "Main Webhook",
+			"webhookId": "b3dd598d-3c08-4542-9389-c57ea12f00f9",
+			"credentials": {
+				"httpHeaderAuth": {
+					"id": "cQ0CQRaJDA71ZQg9",
+					"name": "Header Auth account"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"authentication": "oAuth2",
+				"operation": "update",
+				"channelId": {
+					"__rl": true,
+					"value": "C09HMLS8BB4",
+					"mode": "list",
+					"cachedResultName": "n8n-ai-workflow"
+				},
+				"ts": "={{ $json.message_timestamp }}",
+				"text": "={{$json.text}}",
+				"updateFields": {},
+				"otherOptions": {}
+			},
+			"type": "n8n-nodes-base.slack",
+			"typeVersion": 2.3,
+			"position": [5632, 7200],
+			"id": "6fedf53b-39d4-423d-9234-db99809fb800",
+			"name": "Update a message",
+			"webhookId": "9282f4b6-458d-4b39-92cd-6963e904c74c",
+			"credentials": {
+				"slackOAuth2Api": {
+					"id": "YJGdU3EDr3Q9jKh1",
+					"name": "Slack account"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"authentication": "oAuth2",
+				"select": "channel",
+				"channelId": {
+					"__rl": true,
+					"value": "C09HMLS8BB4",
+					"mode": "list",
+					"cachedResultName": "n8n-ai-workflow"
+				},
+				"text": "={{$json.text}}",
+				"otherOptions": {}
+			},
+			"type": "n8n-nodes-base.slack",
+			"typeVersion": 2.3,
+			"position": [-912, 6848],
+			"id": "7a1e1ef1-b803-4846-8ad6-5196b73eb297",
+			"name": "Send a message",
+			"webhookId": "5f8fd0e4-e390-4343-8250-6e768e58da4b",
+			"credentials": {
+				"slackOAuth2Api": {
+					"id": "YJGdU3EDr3Q9jKh1",
+					"name": "Slack account"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"authentication": "oAuth2",
+				"operation": "update",
+				"channelId": {
+					"__rl": true,
+					"value": "C09HMLS8BB4",
+					"mode": "list",
+					"cachedResultName": "n8n-ai-workflow"
+				},
+				"ts": "={{ $json.message_timestamp }}",
+				"text": "={{$json.text}}",
+				"updateFields": {},
+				"otherOptions": {}
+			},
+			"type": "n8n-nodes-base.slack",
+			"typeVersion": 2.3,
+			"position": [320, 6784],
+			"id": "7fb4b226-6bdb-438a-aa86-d894b5041135",
+			"name": "Update a message1",
+			"webhookId": "9282f4b6-458d-4b39-92cd-6963e904c74c",
+			"credentials": {
+				"slackOAuth2Api": {
+					"id": "YJGdU3EDr3Q9jKh1",
+					"name": "Slack account"
+				}
+			}
+		}
+	],
+	"connections": {
+		"GS Intake (values.get)": {
+			"main": [
+				[
+					{
+						"node": "Code: Intake → Pending items",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code: Intake → Pending items": {
+			"main": [
+				[
+					{
+						"node": "Loop For Adding Pack of Items1",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Init Progress",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"IF (good vs review)1": {
+			"main": [
+				[
+					{
+						"node": "Build Row for Category Sheet2",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Build Row for Category Sheet3",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"HTTP Request (OpenAI Response)3": {
+			"main": [
+				[
+					{
+						"node": "Code2",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Carry row_number1": {
+			"main": [
+				[
+					{
+						"node": "Sync Registry1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code (Build Prompt + Key)1": {
+			"main": [
+				[
+					{
+						"node": "Merge1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Merge1": {
+			"main": [
+				[
+					{
+						"node": "Code (Parse + Validate)1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code (Parse + Validate)1": {
+			"main": [
+				[
+					{
+						"node": "Wait2",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code2": {
+			"main": [
+				[
+					{
+						"node": "Merge1",
+						"type": "main",
+						"index": 1
+					}
+				]
+			]
+		},
+		"Wait2": {
+			"main": [
+				[
+					{
+						"node": "IF (good vs review)1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Get Models1": {
+			"main": [
+				[
+					{
+						"node": "Loop For Adding Pack of Items1",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Init Progress",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Loop For Adding Pack of Items1": {
+			"main": [
+				[
+					{
+						"node": "Progress Done",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Carry row_number1",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Get Category1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Build Row for Category Sheet2": {
+			"main": [
+				[
+					{
+						"node": "Set field2",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Get Category1": {
+			"main": [
+				[
+					{
+						"node": "Sync Registry1",
+						"type": "main",
+						"index": 1
+					}
+				]
+			]
+		},
+		"Sync Registry1": {
+			"main": [
+				[
+					{
+						"node": "Code (Build Prompt + Key)1",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Code (Build Responses Body)4",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"GS Header (values.get)2": {
+			"main": [
+				[
+					{
+						"node": "Code: Align header & build ranges2",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"GS Read Key Column (values.get)2": {
+			"main": [
+				[
+					{
+						"node": "Code: Resolve match row2",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code: Align header & build ranges2": {
+			"main": [
+				[
+					{
+						"node": "GS Read Key Column (values.get)2",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code: Resolve match row2": {
+			"main": [
+				[
+					{
+						"node": "IF: row exists?2",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"IF: row exists?2": {
+			"main": [
+				[
+					{
+						"node": "GS Update (values.update)2",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "GS Append (values.append)2",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"GS Update (values.update)2": {
+			"main": [
+				[
+					{
+						"node": "Append or Update row in Models (by Key)6",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Progress Tick",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"GS Append (values.append)2": {
+			"main": [
+				[
+					{
+						"node": "Append or Update row in Models (by Key)6",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Progress Tick",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Set field2": {
+			"main": [
+				[
+					{
+						"node": "Wait4",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Build Row for Category Sheet3": {
+			"main": [
+				[
+					{
+						"node": "Set field3",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"GS Header (values.get)3": {
+			"main": [
+				[
+					{
+						"node": "Code: Align header & build ranges3",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"GS Read Key Column (values.get)3": {
+			"main": [
+				[
+					{
+						"node": "Code: Resolve match row3",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code: Align header & build ranges3": {
+			"main": [
+				[
+					{
+						"node": "GS Read Key Column (values.get)3",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code: Resolve match row3": {
+			"main": [
+				[
+					{
+						"node": "IF: row exists?3",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"IF: row exists?3": {
+			"main": [
+				[
+					{
+						"node": "GS Update (values.update)3",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "GS Append (values.append)3",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"GS Update (values.update)3": {
+			"main": [
+				[
+					{
+						"node": "Append or Update row in Models (by Key)7",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"GS Append (values.append)3": {
+			"main": [
+				[
+					{
+						"node": "Append or Update row in Models (by Key)7",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Set field3": {
+			"main": [
+				[
+					{
+						"node": "Wait5",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Append or Update row in Models (by Key)6": {
+			"main": [
+				[
+					{
+						"node": "Loop For Adding Pack of Items1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Append or Update row in Models (by Key)7": {
+			"main": [
+				[
+					{
+						"node": "Progress Tick",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Append in Review1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"dynamic intake?": {
+			"main": [
+				[
+					{
+						"node": "GS Intake (values.get)",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Get Models1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Init Progress": {
+			"main": [
+				[
+					{
+						"node": "TG Progress: Start",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Send a message",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"TG Progress: Start": {
+			"main": [
+				[
+					{
+						"node": "Capture message_id",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Progress Tick": {
+			"main": [
+				[
+					{
+						"node": "TG Progress: Edit",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Update a message",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Progress Done": {
+			"main": [
+				[
+					{
+						"node": "TG Progress: Done",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Update a message1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Wait4": {
+			"main": [
+				[
+					{
+						"node": "GS Header (values.get)2",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Wait5": {
+			"main": [
+				[
+					{
+						"node": "GS Header (values.get)3",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Append in Review1": {
+			"main": [
+				[
+					{
+						"node": "Loop For Adding Pack of Items1",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code (Build Responses Body)4": {
+			"main": [
+				[
+					{
+						"node": "HTTP Request (OpenAI Response)3",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Main Webhook": {
+			"main": [
+				[
+					{
+						"node": "dynamic intake?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Send a message": {
+			"main": [
+				[
+					{
+						"node": "Capture message_id",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"pinData": {
+		"Main Webhook": [
+			{
+				"headers": {
+					"host": "almirs-workflow.app.n8n.cloud",
+					"user-agent": "node",
+					"content-length": "87",
+					"accept": "*/*",
+					"accept-encoding": "gzip, br",
+					"accept-language": "*",
+					"cdn-loop": "cloudflare; loops=1; subreqs=1",
+					"cf-connecting-ip": "92.62.77.254",
+					"cf-ew-via": "15",
+					"cf-ipcountry": "KG",
+					"cf-ray": "98ac25b6a1bcace3-FRU",
+					"cf-visitor": "{\"scheme\":\"https\"}",
+					"cf-worker": "n8n.cloud",
+					"content-type": "application/json",
+					"sec-fetch-mode": "cors",
+					"x-forwarded-for": "92.62.77.254, 172.64.196.138",
+					"x-forwarded-host": "almirs-workflow.app.n8n.cloud",
+					"x-forwarded-port": "443",
+					"x-forwarded-proto": "https",
+					"x-forwarded-server": "traefik-prod-users-gwc-10-6888ffdd77-9vgr4",
+					"x-is-trusted": "yes",
+					"x-real-ip": "92.62.77.254",
+					"x-webhook-token": "SJxvE4XLGRiB2cg"
+				},
+				"params": {},
+				"query": {},
+				"body": {
+					"spreadsheet_id": "1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0",
+					"sheet_name": "Models"
+				},
+				"webhookUrl": "https://almirs-workflow.app.n8n.cloud/webhook/tractor-intake",
+				"executionMode": "production"
+			}
+		]
+	},
+	"meta": {
+		"templateCredsSetupCompleted": true,
+		"instanceId": "8cd23bc69e6d2620603d19f66d5e898d8e4e02d03de6b6a1165ba2c79e920eda"
+	}
+}
