@@ -1,0 +1,1111 @@
+{
+	"nodes": [
+		{
+			"parameters": {},
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [-784, 1760],
+			"id": "8d84fd6d-e265-41bd-b0ff-b10498e9c18e",
+			"name": "When clicking ‘Execute workflow’"
+		},
+		{
+			"parameters": {
+				"operation": "append",
+				"documentId": {
+					"__rl": true,
+					"value": "1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0",
+					"mode": "list",
+					"cachedResultName": "Template",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit?usp=drivesdk"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": 574947134,
+					"mode": "list",
+					"cachedResultName": "Need to Check",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit#gid=574947134"
+				},
+				"columns": {
+					"mappingMode": "defineBelow",
+					"value": {},
+					"matchingColumns": [],
+					"schema": [
+						{
+							"id": "Manufacturer",
+							"displayName": "Manufacturer",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "Model",
+							"displayName": "Model",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "Year",
+							"displayName": "Year",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "Category",
+							"displayName": "Category",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "Key",
+							"displayName": "Key",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "Status",
+							"displayName": "Status",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "CreatedAt",
+							"displayName": "CreatedAt",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "updated_at",
+							"displayName": "updated_at",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						}
+					],
+					"attemptToConvertTypes": false,
+					"convertFieldsToString": false
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.7,
+			"position": [1936, 2272],
+			"id": "ac0dce0a-7caf-452c-8407-77bd0d691ca3",
+			"name": "Append Need_To_Check",
+			"retryOnFail": true,
+			"maxTries": 3,
+			"waitBetweenTries": 5000,
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "19GZuclhwcXP3stc-4ORPHEJeqd8yPrgx_ffW9Z1o6vI",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": 1048657799,
+					"mode": "list",
+					"cachedResultName": "Sheet1",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/19GZuclhwcXP3stc-4ORPHEJeqd8yPrgx_ffW9Z1o6vI/edit#gid=1048657799"
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.7,
+			"position": [-416, 1600],
+			"id": "a208c40e-9df8-481c-9ae2-b017429a10c6",
+			"name": "Read (Source)",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": 1039673625,
+					"mode": "list",
+					"cachedResultName": "Models",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit#gid=1039673625"
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.7,
+			"position": [-416, 1792],
+			"id": "31f51b95-cf25-4f83-b865-95451476e424",
+			"name": "Read (Models)",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "1DHgQcE6SHJOqu6B32breRa41Hxu5CuYbOeVu3aInC34",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": 1210309752,
+					"mode": "list",
+					"cachedResultName": "mapped_categories",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DHgQcE6SHJOqu6B32breRa41Hxu5CuYbOeVu3aInC34/edit#gid=1210309752"
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.7,
+			"position": [-416, 1968],
+			"id": "da2dabf5-7ce6-4b39-ad37-93cfdd8697bb",
+			"name": "Read (Map)",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"assignments": {
+					"assignments": [
+						{
+							"id": "279bb9a6-1ba9-4816-ac75-8dd868fcb93d",
+							"name": "_src",
+							"value": "Source",
+							"type": "string"
+						}
+					]
+				},
+				"includeOtherFields": true,
+				"options": {}
+			},
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [-176, 1600],
+			"id": "163618c0-6db9-4fe2-bdb0-716ee9b7ec1f",
+			"name": "Set (Source)"
+		},
+		{
+			"parameters": {
+				"assignments": {
+					"assignments": [
+						{
+							"id": "279bb9a6-1ba9-4816-ac75-8dd868fcb93d",
+							"name": "_src",
+							"value": "Models",
+							"type": "string"
+						}
+					]
+				},
+				"includeOtherFields": true,
+				"options": {}
+			},
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [-176, 1792],
+			"id": "3da8f8bc-4be5-41b2-ba2f-72f4284114d2",
+			"name": "Set (Models)"
+		},
+		{
+			"parameters": {
+				"assignments": {
+					"assignments": [
+						{
+							"id": "279bb9a6-1ba9-4816-ac75-8dd868fcb93d",
+							"name": "_src",
+							"value": "Map",
+							"type": "string"
+						}
+					]
+				},
+				"includeOtherFields": true,
+				"options": {}
+			},
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [-176, 1968],
+			"id": "07d18824-9152-48e8-8abf-3939f2e71eba",
+			"name": "Set (Map)"
+		},
+		{
+			"parameters": {
+				"numberInputs": 4
+			},
+			"type": "n8n-nodes-base.merge",
+			"typeVersion": 3.2,
+			"position": [96, 1792],
+			"id": "1051ea74-7710-4e60-b1bb-35e6b02e8b15",
+			"name": "Merge A"
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "afad2c6d-fd61-4c04-8a37-cd6d58f8d65c",
+							"leftValue": "={{ !/^(?:\\d{4}|\\d{4}\\s*-\\s*\\d{4})(?:\\s*,\\s*(?:\\d{4}|\\d{4}\\s*-\\s*\\d{4}))*$/.test(String($json[\"Year\"] ?? \"\").trim()) }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [592, 1792],
+			"id": "b362b6e6-8ee8-4dd0-8515-43e668fccae2",
+			"name": "IF (Year missing?)"
+		},
+		{
+			"parameters": {
+				"options": {}
+			},
+			"type": "n8n-nodes-base.splitInBatches",
+			"typeVersion": 3,
+			"position": [960, 1520],
+			"id": "ef210eb5-33b4-4c21-bf30-51a833e66ccd",
+			"name": "Loop Over Items"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Сборка тела для Responses API (web_search + Structured Outputs)\nconst MODEL='gpt-4o-mini';\nconst USE_WEB_SEARCH=true; const MAX_OUTPUT_TOKENS=600;\nfunction buildSchema(){return{type:'object',additionalProperties:false,properties:{manufacturer:{type:'string'},model:{type:'string'},year_candidates:{type:'array',items:{type:'string',pattern:'^\\\\d{4}(-\\\\d{4})?$'}},confidence:{type:'number'},sources:{type:'array',items:{type:'string'}}},required:['manufacturer','model','year_candidates','confidence','sources']};}\nreturn items.map(({json})=>{const man=String(json.Manufacturer??'').trim();const mod=String(json.Model??'').trim();const cat=String(json.Category??'').trim();const bodyObj={model:MODEL,reasoning:{effort:'medium'},...(USE_WEB_SEARCH?{tools:[{type:'web_search'}],tool_choice:'auto'}:{tool_choice:'none'}),input:[{role:'system',content:'You are an OEM-first spec extractor. Return only years you can confirm from cited web sources. Prefer OEM/dealer brochures/pages. If unsure, return empty array. Output MUST satisfy the JSON Schema.'},{role:'user',content:[{type:'input_text',text:`Find production years for this machine (array of years or year-ranges). Manufacturer: ${man}. Model: ${mod}. Dealer category: ${cat}. Return up to 2 entries like 2019 or 2020-2022. If unsure, return [].` }]}],text:{format:{type:'json_schema',name:'year_inference_v1',strict:true,schema:buildSchema()}},max_output_tokens:MAX_OUTPUT_TOKENS};return{json:{...json,responses_body:bodyObj,responses_body_raw:JSON.stringify(bodyObj)}};});"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [1184, 1520],
+			"id": "1c75cc9f-3b11-4ef4-9475-c286ff383920",
+			"name": "Prompt for Ai"
+		},
+		{
+			"parameters": {
+				"method": "POST",
+				"url": "https://api.openai.com/v1/responses",
+				"authentication": "genericCredentialType",
+				"genericAuthType": "httpHeaderAuth",
+				"sendBody": true,
+				"contentType": "raw",
+				"rawContentType": "application/json",
+				"body": "={{ $json.responses_body_raw }}",
+				"options": {
+					"timeout": 120000
+				}
+			},
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [1408, 1520],
+			"id": "5120f68c-0026-40d3-a2e6-3877b0ce760c",
+			"name": "OpenAI Responses",
+			"retryOnFail": true,
+			"maxTries": 5,
+			"waitBetweenTries": 30000,
+			"credentials": {
+				"httpHeaderAuth": {
+					"id": "j6BrwQA23NVa5fd0",
+					"name": "openai-header au"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"jsCode": "// Code (Parse & Validate) — per item (после Merge Response1 у нас и исходные поля, и ответ модели в одном $json)\nconst CONF_THRESHOLD = 0.85;\nconst man = String($json.Manufacturer || '').trim();\nconst mod = String($json.Model || '').trim();\nconst dealerCat = String($json.Category || '').trim();\nconst raw = $json.output_text ?? $json.output?.[0]?.content?.[0]?.text ?? $json.choices?.[0]?.message?.content ?? '';\nlet data = {};\ntry { data = typeof raw === 'string' ? JSON.parse(raw) : (raw || {}); } catch { data = {}; }\nconst slug = s => String(s||'').toLowerCase().normalize('NFKD').replace(/[^\\w\\s-]/g,'').trim().replace(/\\s+/g,'_');\nconst expand = s => { const m = String(s||'').trim(); if (/^\\d{4}$/.test(m)) return [Number(m)]; const r = m.match(/^(\\d{4})-(\\d{4})$/); if (r){ const a=+r[1], b=+r[2]; return Array.from({length:b-a+1},(_,i)=>a+i);} return []; };\nconst toRanges = ys => { const a=[...new Set(ys)].sort((x,y)=>x-y), out=[], seq=[]; for (const y of a){ if (!seq.length || y===seq.at(-1)+1) seq.push(y); else { out.push(seq.splice(0)); seq.push(y);} } if (seq.length) out.push(seq); return out; };\nconst conf = Number(data.confidence ?? 0);\nconst years = Array.isArray(data.year_candidates) ? data.year_candidates.flatMap(expand).filter(Number.isInteger) : [];\nif (!years.length || conf < CONF_THRESHOLD) { return [{ json: { _skip:true, reason: !years.length ? 'empty_years' : 'low_conf', ai_confidence: conf, ai_sources: (data.sources||[]).join(','), _raw: raw } }]; }\nconst ranges = toRanges(years);\nconst mappedCategory = dealerCat;\nconst out = ranges.map(seq => { const yearStr = seq.length===1 ? String(seq[0]) : `${seq[0]}-${seq.at(-1)}`; return { Manufacturer: man, Model: mod, Year: yearStr, Category: mappedCategory, Key: slug(`${man}_${mod}_${yearStr}`), Status: 'Pending', CreatedAt: new Date().toISOString(), source_years: years.join(','), ai_confidence: conf, ai_sources: (data.sources||[]).join(',') }; });\nreturn out.map(json => ({ json }));"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [1824, 1616],
+			"id": "e812363f-cb7d-47af-8e1f-71035c62cd81",
+			"name": "Code (Parse & Validate)"
+		},
+		{
+			"parameters": {},
+			"type": "n8n-nodes-base.merge",
+			"typeVersion": 3.2,
+			"position": [1104, 1936],
+			"id": "1a33245c-94a7-4b97-bcee-491029244f21",
+			"name": "Merge B"
+		},
+		{
+			"parameters": {
+				"operation": "appendOrUpdate",
+				"documentId": {
+					"__rl": true,
+					"value": "1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0",
+					"mode": "list",
+					"cachedResultName": "Template",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit?usp=drivesdk"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": 1039673625,
+					"mode": "list",
+					"cachedResultName": "Models",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit#gid=1039673625"
+				},
+				"columns": {
+					"mappingMode": "defineBelow",
+					"value": {
+						"Key": "={{ $json.Key }}",
+						"Manufacturer": "={{ $json.Manufacturer }}",
+						"Model": "={{ $json.Model }}",
+						"Year": "={{ $json.Year }}",
+						"Category": "={{ $json.Category }}",
+						"Status": "={{ $json.Status }}",
+						"CreatedAt": "={{ $json.CreatedAt }}"
+					},
+					"matchingColumns": ["Key"],
+					"schema": [
+						{
+							"id": "Manufacturer",
+							"displayName": "Manufacturer",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Model",
+							"displayName": "Model",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Year",
+							"displayName": "Year",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Category",
+							"displayName": "Category",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Key",
+							"displayName": "Key",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Status",
+							"displayName": "Status",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "CreatedAt",
+							"displayName": "CreatedAt",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "updated_at",
+							"displayName": "updated_at",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "spec_json",
+							"displayName": "spec_json",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "confidence",
+							"displayName": "confidence",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "parse_error",
+							"displayName": "parse_error",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "output_tokens",
+							"displayName": "output_tokens",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "input_tokens",
+							"displayName": "input_tokens",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "total_tokens",
+							"displayName": "total_tokens",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						},
+						{
+							"id": "gpt_model",
+							"displayName": "gpt_model",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true,
+							"removed": false
+						}
+					],
+					"attemptToConvertTypes": false,
+					"convertFieldsToString": false
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.7,
+			"position": [1936, 2080],
+			"id": "4bddfac7-1359-4f85-a0c5-66d5abc9b2eb",
+			"name": "Append or update row in sheet",
+			"retryOnFail": true,
+			"maxTries": 3,
+			"waitBetweenTries": 5000,
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"jsCode": "// Собрать payload для n8n_main webhook\nreturn [{ json: { spreadsheet_id: '1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0', sheet_name: 'Models' } }];"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [2160, 2080],
+			"id": "19ac9b48-44c7-4220-81c6-6cd30e78a664",
+			"name": "Code"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Проверка категории по Registry (использует static data)\nconst staticData = $getWorkflowStaticData('global');\nconst allowed = new Set(staticData.registryCategories || []);\nconst cat = String($json.Category || '').trim();\nconst cat_ok = allowed.has(cat);\nreturn [{ json: { ...$json, cat_ok, reason: cat_ok ? '' : 'category_not_in_registry' } }];"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [1488, 2096],
+			"id": "70e12612-a010-4da1-a22f-5614a8321024",
+			"name": "Code (Category Check)"
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "catok",
+							"leftValue": "={{ $json.cat_ok === true }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [1696, 2096],
+			"id": "df366063-4bae-4b26-bf4e-609a7cf083f3",
+			"name": "IF (Category OK?)"
+		},
+		{
+			"parameters": {
+				"jsCode": "// n8n Code node (Mode: Run Once for All Items) — BUILD CANDIDATES\nfunction slug(s){return String(s||'').toLowerCase().normalize('NFKD').replace(/[^\\w\\s-]/g,'').trim().replace(/\\s+/g,'_');}\nfunction toInt(y){const n=Number(String(y||'').trim());return Number.isInteger(n)?n:null;}\nfunction contiguousRanges(nums){const a=[...new Set(nums)].sort((x,y)=>x-y);const ranges=[];let cur=[];for(const n of a){if(!cur.length||n===cur.at(-1)+1)cur.push(n);else{ranges.push(cur);cur=[n];}}if(cur.length)ranges.push(cur);return ranges;}\nconst itemsIn=items.map(i=>i.json);\nconst src=itemsIn.filter(r=>r._src==='Source');\nconst ex=itemsIn.filter(r=>r._src==='Models');\nconst maps=itemsIn.filter(r=>r._src==='Map');\nconst reg=itemsIn.filter(r=>r._src==='Registry');\nconst staticData=$getWorkflowStaticData('global');\nstaticData.registryCategories=reg.map(r=>String(r.category||r.Category||'').trim()).filter(Boolean);\nconst existing=new Map();\nfor(const r of ex){const man=String(r.Manufacturer||'').trim();const mod=String(r.Model||'').trim();if(!man||!mod)continue;const key=man+'|'+mod;const set=existing.get(key)||new Set();const ys=String(r.Year||'').split(',').flatMap(part=>{const p=part.trim();const m=p.match(/^(\\d{4})-(\\d{4})$/);if(m){const a=+m[1],b=+m[2];return Array.from({length:b-a+1},(_,i)=>a+i);}const n=toInt(p);return n?[n]:[];});ys.forEach(y=>set.add(y));existing.set(key,set);} \nconst catMap=new Map();\nfor(const r of maps){const dealer=String(r.dealer_category||'').trim();const yours=String(r.your_category||'').trim();if(dealer)catMap.set(dealer,yours||dealer);} \nconst groups=new Map();\nfor(const r of src){const man=String(r['Manufacturer']||'').trim();const mod=String(r['Model']||'').trim();const y=toInt(r['Year']);const dealerCat=String(r['Category']||'').trim();if(!man||!mod||y===null)continue;const key=man+'|'+mod;if(!groups.has(key))groups.set(key,{man,mod,years:new Set(),dealerCats:new Map(),allSrcYears:new Set()});const g=groups.get(key);g.years.add(y);g.allSrcYears.add(y);if(dealerCat){g.dealerCats.set(dealerCat,(g.dealerCats.get(dealerCat)||0)+1);} }\nconst out=[];\nfor(const [key,g] of groups){const exYears=existing.get(key)||new Set();const candidateYears=[...g.years].filter(y=>!exYears.has(y));if(!candidateYears.length)continue;const ranges=contiguousRanges(candidateYears);let topDealerCat='';let topCnt=-1;for(const [dc,cnt]of g.dealerCats.entries()){if(cnt>topCnt){topCnt=cnt;topDealerCat=dc;}}const mappedCategory=catMap.get(topDealerCat)||topDealerCat||'';for(const seq of ranges){const yearStr=seq.length===1?String(seq[0]):`${seq[0]}-${seq[seq.length-1]}`;const Key=slug(`${g.man}_${g.mod}_${yearStr}`);out.push({Manufacturer:g.man,Model:g.mod,Year:yearStr,Category:mappedCategory,Key,Status:'Pending',CreatedAt:new Date().toISOString(),source_years:[...g.allSrcYears].sort((a,b)=>a-b).join(',')});}}\nreturn out.map(json=>({json}));"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [352, 1792],
+			"id": "7fff80c4-63ae-4641-b87f-ab6db5ebde74",
+			"name": "Code (Build Candidates)"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Run once for all items — GROUP & COMPRESS\nfunction slug(s){return String(s||'').toLowerCase().normalize('NFKD').replace(/[^\\w\\s-]/g,'').trim().replace(/\\s+/g,'_');}\nfunction yearsFromStr(s){const t=String(s||'').trim();const out=[];for(const m of t.split(',').map(x=>x.trim()).filter(Boolean)){const r=m.match(/^(\\d{4})\\s*-\\s*(\\d{4})$/);if(r){const a=+r[1],b=+r[2];if(a&&b&&a<=b){for(let y=a;y<=b;y++)out.push(y);} } else if(/^\\d{4}$/.test(m)){out.push(+m);} } return out;}\nfunction compressRanges(nums){const a=[...new Set(nums)].sort((x,y)=>x-y);if(!a.length)return[];const res=[];let s=a[0],p=a[0];for(let i=1;i<a.length;i++){const n=a[i];if(n===p+1){p=n;continue;}res.push([s,p]);s=p=n;}res.push([s,p]);return res.map(([x,y])=>x===y?String(x):`${x}-${y}`);} \nconst input=$input.all().map(i=>i.json);const groups=new Map();\nfor(const r of input){const man=String(r.Manufacturer||r.manufacturer||'').trim();const mod=String(r.Model||r.model||'').trim();const cat=String(r.Category||r.category||'').trim();if(!man||!mod||!cat)continue;const key=`${man}||${mod}||${cat}`;if(!groups.has(key))groups.set(key,{man,mod,cat,years:new Set(),sources:new Set(),confMax:0,createdAtMin:null});const g=groups.get(key);yearsFromStr(r.Year).forEach(y=>g.years.add(y));String(r.sources||r.ai_sources||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>g.sources.add(s));const c=Number(r.ai_confidence||r.confidence||0);if(c>g.confMax)g.confMax=c;const created=new Date(r.CreatedAt||Date.now());if(!g.createdAtMin||created<g.createdAtMin)g.createdAtMin=created;}\nconst out=[];for(const g of groups.values()){const ranges=compressRanges([...g.years]);const yearStr=ranges.join(', ');const Key=slug(`${g.man}_${g.mod}_${ranges.join('_')||'unknown'}`);out.push({Manufacturer:g.man,Model:g.mod,Category:g.cat,Year:yearStr,Key,Status:'Pending',CreatedAt:(g.createdAtMin||new Date()).toISOString(),ai_confidence:g.confMax||'',sources:[...g.sources].join(',')});}\nreturn out.map(json=>({json}));"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [1312, 1936],
+			"id": "36acfa07-ff47-4cb9-be16-a8e2d1e117ac",
+			"name": "Code (Group & Compress)"
+		},
+		{
+			"parameters": {
+				"mode": "combine",
+				"combineBy": "combineByPosition",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.merge",
+			"typeVersion": 3.2,
+			"position": [1616, 1456],
+			"id": "8637a9ce-66ee-4ca8-9e7e-8c8c2d4b36e2",
+			"name": "Merge Response"
+		},
+		{
+			"parameters": {
+				"method": "POST",
+				"url": "https://almirs-workflow.app.n8n.cloud/webhook-test/tractor-intake",
+				"authentication": "genericCredentialType",
+				"genericAuthType": "httpHeaderAuth",
+				"sendBody": true,
+				"contentType": "raw",
+				"rawContentType": "application/json",
+				"body": "={{ JSON.stringify($json) }}",
+				"options": {}
+			},
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [2352, 2080],
+			"id": "6f035fd2-baac-4847-87cd-8fd20181e55d",
+			"name": "HTTP Request",
+			"credentials": {
+				"httpHeaderAuth": {
+					"id": "cQ0CQRaJDA71ZQg9",
+					"name": "Header Auth account"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0",
+					"mode": "list",
+					"cachedResultName": "Template",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit?usp=drivesdk"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": 1497996719,
+					"mode": "list",
+					"cachedResultName": "Registry",
+					"cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UGGSPMZaQYwexuKXPE25gNUk45A7VpKGspbqfcD0Zm0/edit#gid=1497996719"
+				},
+				"options": {}
+			},
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.7,
+			"position": [-416, 2144],
+			"id": "10f0b9c7-8b05-4be1-bb66-bce99bd4794b",
+			"name": "Read (Registry)",
+			"credentials": {
+				"googleSheetsOAuth2Api": {
+					"id": "4THAEt36rFll46Xq",
+					"name": "gsheets-main"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"assignments": {
+					"assignments": [
+						{
+							"id": "279bb9a6-1ba9-4816-ac75-8dd868fcb93d",
+							"name": "_src",
+							"value": "Registry",
+							"type": "string"
+						}
+					]
+				},
+				"includeOtherFields": true,
+				"options": {}
+			},
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [-176, 2144],
+			"id": "8122e8d0-bc3e-47b7-b521-5e47d9d4db0d",
+			"name": "Set (Registry)"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Завершение ветки невалидных items\nreturn [];"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [2200, 2272],
+			"id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+			"name": "End Invalid Branch"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Фильтр: только валидные items (cat_ok === true)\nconst items = $input.all();\nconst validItems = items.filter(item => item.json.cat_ok === true);\nreturn validItems;"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [1696, 1920],
+			"id": "filter-valid-12345",
+			"name": "Filter Valid"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Фильтр: только невалидные items (cat_ok !== true)\nconst items = $input.all();\nconst invalidItems = items.filter(item => item.json.cat_ok !== true);\nreturn invalidItems;"
+			},
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [1696, 2272],
+			"id": "filter-invalid-67890",
+			"name": "Filter Invalid"
+		}
+	],
+	"connections": {
+		"When clicking ‘Execute workflow’": {
+			"main": [
+				[
+					{
+						"node": "Read (Source)",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Read (Models)",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Read (Map)",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Read (Registry)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read (Source)": {
+			"main": [
+				[
+					{
+						"node": "Set (Source)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read (Models)": {
+			"main": [
+				[
+					{
+						"node": "Set (Models)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read (Map)": {
+			"main": [
+				[
+					{
+						"node": "Set (Map)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Set (Source)": {
+			"main": [
+				[
+					{
+						"node": "Merge A",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Set (Models)": {
+			"main": [
+				[
+					{
+						"node": "Merge A",
+						"type": "main",
+						"index": 1
+					}
+				]
+			]
+		},
+		"Set (Map)": {
+			"main": [
+				[
+					{
+						"node": "Merge A",
+						"type": "main",
+						"index": 2
+					}
+				]
+			]
+		},
+		"Merge A": {
+			"main": [
+				[
+					{
+						"node": "Code (Build Candidates)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"IF (Year missing?)": {
+			"main": [
+				[
+					{
+						"node": "Loop Over Items",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Merge B",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Loop Over Items": {
+			"main": [
+				[
+					{
+						"node": "Merge B",
+						"type": "main",
+						"index": 1
+					}
+				],
+				[
+					{
+						"node": "Prompt for Ai",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Prompt for Ai": {
+			"main": [
+				[
+					{
+						"node": "OpenAI Responses",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Merge Response",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"OpenAI Responses": {
+			"main": [
+				[
+					{
+						"node": "Merge Response",
+						"type": "main",
+						"index": 1
+					}
+				]
+			]
+		},
+		"Code (Parse & Validate)": {
+			"main": [
+				[
+					{
+						"node": "Loop Over Items",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Merge B": {
+			"main": [
+				[
+					{
+						"node": "Code (Group & Compress)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Append or update row in sheet": {
+			"main": [
+				[
+					{
+						"node": "Code",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code": {
+			"main": [
+				[
+					{
+						"node": "HTTP Request",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code (Category Check)": {
+			"main": [
+				[
+					{
+						"node": "Filter Valid",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Filter Invalid",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Filter Valid": {
+			"main": [
+				[
+					{
+						"node": "Append or update row in sheet",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Filter Invalid": {
+			"main": [
+				[
+					{
+						"node": "Append Need_To_Check",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"IF (Category OK?)": {
+			"main": [
+				[
+					{
+						"node": "Append or update row in sheet",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Append Need_To_Check",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code (Build Candidates)": {
+			"main": [
+				[
+					{
+						"node": "IF (Year missing?)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Code (Group & Compress)": {
+			"main": [
+				[
+					{
+						"node": "Code (Category Check)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Merge Response": {
+			"main": [
+				[
+					{
+						"node": "Code (Parse & Validate)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read (Registry)": {
+			"main": [
+				[
+					{
+						"node": "Set (Registry)",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Set (Registry)": {
+			"main": [
+				[
+					{
+						"node": "Merge A",
+						"type": "main",
+						"index": 3
+					}
+				]
+			]
+		},
+		"Append Need_To_Check": {
+			"main": [
+				[
+					{
+						"node": "End Invalid Branch",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"pinData": {},
+	"meta": {
+		"templateCredsSetupCompleted": true,
+		"instanceId": "8cd23bc69e6d2620603d19f66d5e898d8e4e02d03de6b6a1165ba2c79e920eda"
+	}
+}

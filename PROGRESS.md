@@ -1,5 +1,64 @@
 # Progress Log - JB Intake Project
 
+## 2025-10-29: N8N Workflow Fixes & Data Structures
+
+### N8N MF Data Validating Workflow - Critical Fixes ✅
+
+**Файл:** `n8n_MF_data_validating.json`
+
+**Проблема:** IF node в n8n работает как фильтр и выполняет только одну ветку, что приводило к зависанию workflow при наличии невалидных данных.
+
+**Решение:** Добавлена схема с дублированием и фильтрацией:
+
+1. **Добавлены два Code node фильтра:**
+   - `Filter Valid` - оставляет только items с `cat_ok === true`
+   - `Filter Invalid` - оставляет только items с `cat_ok !== true`
+
+2. **Изменена логика connections:**
+   ```
+   Code (Category Check)
+   ├→ Filter Valid → Append or update row in sheet → Code → HTTP Request (webhook)
+   └→ Filter Invalid → Append Need_To_Check
+   ```
+
+3. **Результат:**
+   - ✅ Валидные данные → сохраняются в Models sheet → триггерят n8n_main webhook
+   - ✅ Невалидные данные → сохраняются ТОЛЬКО в Need_To_Check sheet
+   - ✅ Обе ветки выполняются параллельно независимо от соотношения валидных/невалидных
+
+**Ранее исправленные критические баги в этом workflow:**
+- OpenAI model: `gpt-5-nano-2025-08-07` → `gpt-4o-mini`
+- Merge A: исправлена конфигурация (4 inputs вместо 3)
+- Добавлен retry logic для OpenAI API (5 попыток, 30с ожидание)
+- Исправлен webhook payload format
+- Исправлена работа с Registry через static data
+
+---
+
+### Новый файл: units_data.php ✅
+
+**Описание:** Массив единиц измерения для оборудования в формате PHP
+
+**Содержание:**
+- Вес: Libra (lb), Kilogram (kg), Ton (t)
+- Объем: Liter (L), Gallon (ga)
+- Расход: L/min, gpm, L/sec, bu/sec
+- Угол: Degrees (deg)
+- Длина: Meters, Centimeters, Millimeters, Feet, Inches
+- Площадь: Square meter/cm/mm/ft/in
+- Объем (кубический): Cubic meter/cm/mm/in
+- Мощность: Horsepower (hp), Kilowatt (kW)
+- Скорость: Miles per hour, Kilometers per hour
+- Давление: psi, kPa
+- Сила: kilonewtons (kN), pound-force (lbf), Newton-meter (Nm), foot-pound (ft-lb)
+- Время: Seconds, Minutes
+
+**Исправления:**
+- Исправлена опечатка: "lenght" → "length"
+- Добавлен правильный measurement type для KiloPascal: "pressure" вместо "unit_for_force"
+
+---
+
 ## 2025-10-25: Инициализация и проверка состояния проекта
 
 ### Статус инициализации ✅
