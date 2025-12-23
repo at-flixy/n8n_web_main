@@ -6,6 +6,7 @@
 # Google Service Account
 service-account.json
 server/service-account.json
+server/jb-automatization-31fbaaddd3b8.json
 server/.env
 
 # Node modules
@@ -22,6 +23,7 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+.claude/
 
 # Build outputs
 dist/
